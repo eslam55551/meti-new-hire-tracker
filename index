@@ -1,0 +1,1315 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172d3b">
+<title>METI | New Hire Tracker</title>
+
+<style>
+:root {
+  --navy:#172d3b;
+  --navy2:#203e4c;
+  --teal:#20a99b;
+  --teal-light:#e7f5f2;
+  --bg:#f4f7f9;
+  --white:#fff;
+  --text:#243746;
+  --muted:#83919b;
+  --border:#e5ebef;
+  --green:#16834b;
+  --orange:#a97817;
+  --red:#bd5148;
+  --shadow:0 8px 30px rgba(25,48,62,.06);
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+button,input,select,textarea {font:inherit}
+button {cursor:pointer}
+.hidden {display:none!important}
+.app {min-height:100vh;display:flex}
+.sidebar {
+  width:250px;
+  background:var(--navy);
+  color:white;
+  padding:28px 18px;
+  display:flex;
+  flex-direction:column;
+  flex-shrink:0;
+}
+.brand {display:flex;align-items:center;gap:12px;margin-bottom:45px}
+.brand-logo {
+  width:44px;height:44px;border-radius:13px;
+  background:#285364;color:#68ded2;
+  display:grid;place-items:center;
+  font-size:24px;font-weight:800;
+}
+.brand h2 {font-size:19px;margin:0}
+.brand small {font-size:11px;color:#a8bbc5}
+.nav-title {
+  color:#91a7b2;font-size:10px;
+  letter-spacing:1.5px;margin:0 10px 12px
+}
+.nav-btn {
+  width:100%;padding:13px;
+  border:0;border-radius:10px;
+  background:transparent;color:#b7c8d0;
+  text-align:left;margin-bottom:5px;
+  font-size:13px;display:flex;gap:12px;align-items:center
+}
+.nav-btn.active,.nav-btn:hover {
+  background:#294a59;color:white
+}
+.sidebar-bottom {
+  margin-top:auto;color:#9bb0ba;font-size:11px;
+  line-height:1.8
+}
+.main {flex:1;min-width:0}
+.topbar {
+  height:74px;background:white;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;
+  justify-content:space-between;
+  padding:0 35px
+}
+.topbar small {color:var(--muted)}
+.user-chip {
+  background:var(--teal-light);color:#168f82;
+  padding:9px 13px;border-radius:30px;font-size:12px
+}
+.content {
+  max-width:1250px;margin:auto;padding:35px
+}
+.page-title {font-size:27px;font-weight:750;margin:0 0 8px}
+.subtitle {font-size:13px;color:var(--muted);margin:0 0 26px}
+.card {
+  background:white;border:1px solid var(--border);
+  border-radius:15px;padding:22px;box-shadow:var(--shadow)
+}
+.grid {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:15px;margin-bottom:20px
+}
+.stat-label {font-size:12px;color:var(--muted)}
+.stat-value {font-size:27px;font-weight:750;margin-top:10px}
+.stat-small {font-size:11px;color:var(--muted);margin-top:5px}
+.auth-wrap {
+  min-height:calc(100vh - 74px);
+  display:grid;place-items:center;padding:25px
+}
+.auth-card {width:100%;max-width:460px;padding:32px}
+.auth-logo {
+  width:58px;height:58px;border-radius:16px;
+  background:var(--teal-light);color:var(--teal);
+  display:grid;place-items:center;font-size:28px;
+  font-weight:800;margin-bottom:22px
+}
+.auth-card h1 {font-size:25px;margin:0 0 9px}
+.field {margin-bottom:16px}
+label {
+  display:block;font-size:12px;font-weight:650;
+  margin-bottom:7px
+}
+input,select,textarea {
+  width:100%;padding:12px 13px;
+  border:1px solid var(--border);
+  border-radius:9px;background:white;
+  outline:none;color:var(--text)
+}
+input:focus,select:focus,textarea:focus {
+  border-color:var(--teal);
+  box-shadow:0 0 0 3px rgba(32,169,155,.09)
+}
+.btn {
+  padding:12px 18px;border:0;border-radius:9px;
+  background:var(--teal);color:white;font-weight:650;
+  transition:.2s
+}
+.btn:hover {filter:brightness(.95)}
+.btn-full {width:100%}
+.btn-secondary {background:var(--teal-light);color:#168f82}
+.btn-dark {background:var(--navy);color:white}
+.btn-small {padding:8px 11px;font-size:11px}
+.link-btn {
+  border:0;background:none;color:#168f82;
+  font-weight:650;padding:14px 0 0;font-size:12px
+}
+.message {
+  padding:12px;border-radius:9px;
+  font-size:12px;margin-bottom:15px;
+  background:#fff0ee;color:var(--red)
+}
+.message.success {background:#e8f7ef;color:var(--green)}
+.message:empty {display:none}
+.progress-track {
+  height:8px;background:#eaf0f2;
+  border-radius:20px;overflow:hidden
+}
+.progress-fill {
+  height:100%;background:var(--teal);
+  border-radius:20px;transition:width .3s
+}
+.progress-head {
+  display:flex;justify-content:space-between;
+  align-items:center;margin-bottom:13px;font-size:13px
+}
+.day-card {margin-top:18px}
+.day-head {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;margin-bottom:17px
+}
+.day-head h3 {font-size:17px;margin:10px 0 0}
+.day-tag {
+  display:inline-block;background:var(--teal-light);
+  color:#168f82;border-radius:7px;
+  padding:6px 10px;font-size:10px;font-weight:750;
+  letter-spacing:.6px
+}
+.module {
+  padding:16px 0;border-top:1px solid var(--border)
+}
+.module-top {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:15px
+}
+.module-name {font-size:13px;font-weight:650}
+.module select {width:160px;font-size:11px;padding:9px}
+.module-notes {margin-top:10px}
+.module-notes input {padding:9px;font-size:11px}
+.module-info {font-size:10px;color:var(--muted);margin-top:6px}
+.status-badge {
+  display:inline-block;border-radius:20px;
+  padding:6px 10px;font-size:10px;font-weight:650
+}
+.status-green {background:#e7f6ee;color:var(--green)}
+.status-yellow {background:#fff4da;color:var(--orange)}
+.status-gray {background:#eff2f4;color:#697984}
+.status-red {background:#fff0ee;color:var(--red)}
+.table-wrap {overflow-x:auto}
+table {width:100%;border-collapse:collapse;font-size:12px}
+th,td {
+  padding:13px 11px;text-align:left;
+  border-bottom:1px solid var(--border);
+  white-space:nowrap
+}
+th {color:var(--muted);font-weight:600}
+td {vertical-align:middle}
+td input,td select {min-width:110px;padding:8px;font-size:11px}
+.toolbar {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;margin-bottom:15px;
+  flex-wrap:wrap
+}
+.toolbar input {max-width:260px}
+.profile-grid {
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:12px;margin-top:15px
+}
+.profile-item {
+  background:#f6f8f9;padding:13px;border-radius:9px
+}
+.profile-item small {display:block;color:var(--muted);font-size:10px}
+.profile-item strong {display:block;font-size:12px;margin-top:5px}
+.toast {
+  position:fixed;bottom:25px;right:25px;
+  background:var(--navy);color:white;
+  padding:13px 18px;border-radius:10px;
+  font-size:12px;z-index:20;
+  box-shadow:var(--shadow)
+}
+.spinner {
+  width:17px;height:17px;border:2px solid #ffffff66;
+  border-top-color:white;border-radius:50%;
+  animation:spin .7s linear infinite;display:inline-block
+}
+@keyframes spin {to{transform:rotate(360deg)}}
+.footer {
+  text-align:center;padding:25px;color:var(--muted);
+  font-size:10px
+}
+@media(max-width:950px) {
+  .sidebar {width:75px;padding:20px 9px}
+  .brand {justify-content:center}
+  .brand h2,.brand small,.nav-title,.nav-text,.sidebar-bottom {display:none}
+  .nav-btn {justify-content:center;font-size:18px}
+  .content {padding:24px}
+  .grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px) {
+  .sidebar {width:58px}
+  .topbar {padding:0 14px;height:65px}
+  .content {padding:15px}
+  .auth-card {padding:22px}
+  .card {padding:16px}
+  .grid {gap:9px}
+  .stat-value {font-size:23px}
+  .module-top {align-items:flex-start;flex-direction:column}
+  .module select {width:100%}
+  .profile-grid {grid-template-columns:1fr}
+  .toolbar input {max-width:100%}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">M</div>
+    <div>
+      <h2>METI</h2>
+      <small>Training Management</small>
+    </div>
+  </div>
+
+  <p class="nav-title">WORKSPACE</p>
+
+  <button class="nav-btn active" data-page="trainee"
+          onclick="showPage('trainee')">
+    <span>◈</span><span class="nav-text">My Training</span>
+  </button>
+
+  <button class="nav-btn" data-page="manager"
+          onclick="showPage('manager')">
+    <span>▦</span><span class="nav-text">Manager Dashboard</span>
+  </button>
+
+  <div class="sidebar-bottom">
+    METI Training System<br>
+    New Hire Tracker · v1.0
+  </div>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+  <strong>New Hire Tracker</strong>
+  <span id="user-chip" class="user-chip">Not signed in</span>
+</header>
+
+<!-- AUTHENTICATION -->
+
+<section id="auth-page" class="auth-wrap">
+  <div class="card auth-card">
+
+    <div class="auth-logo">M</div>
+
+    <h1 id="auth-title">Welcome to METI</h1>
+    <p class="subtitle" id="auth-description">
+      Access your training journey.
+    </p>
+
+    <div id="auth-message" class="message"></div>
+
+    <!-- LOGIN -->
+
+    <form id="login-form">
+
+      <div class="field">
+        <label>National ID</label>
+        <input id="login-id" maxlength="14"
+               inputmode="numeric" required
+               placeholder="Enter your 14-digit National ID">
+      </div>
+
+      <div class="field">
+        <label>6-Digit PIN</label>
+        <input id="login-pin" type="password"
+               maxlength="6" inputmode="numeric"
+               required placeholder="Enter your PIN">
+      </div>
+
+      <button class="btn btn-full" type="submit">
+        Sign In
+      </button>
+    </form>
+
+    <!-- REGISTRATION -->
+
+    <form id="register-form" class="hidden">
+
+      <div class="field">
+        <label>Full Name</label>
+        <input id="reg-name" required placeholder="Full name">
+      </div>
+
+      <div class="field">
+        <label>National ID</label>
+        <input id="reg-id" maxlength="14"
+               inputmode="numeric" required
+               placeholder="14-digit National ID">
+      </div>
+
+      <div class="field">
+        <label>Email Address</label>
+        <input id="reg-email" type="email"
+               placeholder="Email">
+      </div>
+
+      <div class="field">
+        <label>Phone Number</label>
+        <input id="reg-phone" type="tel"
+               placeholder="Phone number">
+      </div>
+
+      <div class="field">
+        <label>Joining Date</label>
+        <input id="reg-date" type="date">
+      </div>
+
+      <div class="field">
+        <label>Assigned Trainer</label>
+        <input id="reg-trainer" placeholder="Trainer name">
+      </div>
+
+      <div class="field">
+        <label>Shift</label>
+        <select id="reg-shift">
+          <option value="">Select Shift</option>
+          <option>Morning</option>
+          <option>Night</option>
+          <option>Other</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Create PIN</label>
+        <input id="reg-pin" type="password"
+               maxlength="6" inputmode="numeric"
+               required placeholder="6 digits">
+      </div>
+
+      <div class="field">
+        <label>Confirm PIN</label>
+        <input id="reg-pin-confirm" type="password"
+               maxlength="6" inputmode="numeric"
+               required placeholder="Confirm PIN">
+      </div>
+
+      <button class="btn btn-full" type="submit">
+        Activate Account
+      </button>
+    </form>
+
+    <button class="link-btn" id="register-toggle"
+            onclick="toggleAuth()">
+      First time here? Activate your account
+    </button>
+
+    <button class="link-btn hidden" id="login-toggle"
+            onclick="toggleAuth()">
+      Already registered? Sign in
+    </button>
+
+  </div>
+</section>
+
+<!-- TRAINEE DASHBOARD -->
+
+<section id="trainee-page" class="content hidden">
+
+  <h1 class="page-title" id="welcome-name">
+    My Training
+  </h1>
+
+  <p class="subtitle">
+    Track your onboarding journey across three training days.
+  </p>
+
+  <div class="grid">
+
+    <div class="card">
+      <div class="stat-label">Overall Progress</div>
+      <div class="stat-value" id="overall-value">0%</div>
+      <div class="stat-small">Training completion</div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label">Completed Modules</div>
+      <div class="stat-value" id="completed-value">0/10</div>
+      <div class="stat-small">Training modules</div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label">Assigned Trainer</div>
+      <div class="stat-value" style="font-size:17px"
+           id="trainer-value">-</div>
+      <div class="stat-small">Training supervisor</div>
+    </div>
+
+    <div class="card">
+      <div class="stat-label">Final Status</div>
+      <div class="stat-value" style="font-size:16px"
+           id="final-value">In Training</div>
+      <div class="stat-small">Current training status</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <div class="progress-head">
+      <strong>Overall Training Progress</strong>
+      <strong id="overall-label">0%</strong>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="overall-bar"
+           style="width:0%"></div>
+    </div>
+  </div>
+
+  <div id="days-container"></div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin-top:0">Trainer Feedback</h3>
+    <p id="feedback" class="subtitle">No feedback yet.</p>
+
+    <h3>Knowledge Gaps</h3>
+    <p id="gaps" class="subtitle">No notes yet.</p>
+  </div>
+
+  <button class="btn btn-secondary" style="margin-top:18px"
+          onclick="logout()">
+    Sign Out
+  </button>
+
+</section>
+
+<!-- MANAGER DASHBOARD -->
+
+<section id="manager-page" class="content hidden">
+
+  <h1 class="page-title">Manager Dashboard</h1>
+  <p class="subtitle">
+    Manage trainees, review progress and update final assessments.
+  </p>
+
+  <div id="manager-login" class="card" style="max-width:460px">
+
+    <h3 style="margin-top:0">Manager Access</h3>
+
+    <div class="field">
+      <label>Manager Secret Key</label>
+      <input id="manager-key" type="password"
+             placeholder="Enter your manager key">
+    </div>
+
+    <button class="btn btn-full" onclick="loadManager()">
+      Access Dashboard
+    </button>
+
+    <div id="manager-message" class="message"
+         style="margin-top:12px"></div>
+
+  </div>
+
+  <div id="manager-data" class="hidden">
+
+    <div class="grid">
+
+      <div class="card">
+        <div class="stat-label">Total Trainees</div>
+        <div class="stat-value" id="m-total">0</div>
+      </div>
+
+      <div class="card">
+        <div class="stat-label">In Training</div>
+        <div class="stat-value" id="m-training">0</div>
+      </div>
+
+      <div class="card">
+        <div class="stat-label">Completed</div>
+        <div class="stat-value" id="m-completed">0</div>
+      </div>
+
+      <div class="card">
+        <div class="stat-label">Needs Retraining</div>
+        <div class="stat-value" id="m-retraining">0</div>
+      </div>
+
+    </div>
+
+    <div class="card">
+
+      <div class="toolbar">
+        <strong>All New Hires</strong>
+        <input id="trainee-search"
+               placeholder="Search trainee name..."
+               oninput="filterManagerRows()">
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Trainee</th>
+              <th>National ID</th>
+              <th>Trainer</th>
+              <th>Progress</th>
+              <th>Final Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="manager-rows"></tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <button class="btn btn-secondary"
+            style="margin-top:15px"
+            onclick="logoutManager()">
+      Sign Out Manager
+    </button>
+
+  </div>
+</section>
+
+<div class="footer">
+  METI · New Hire Training Management System
+</div>
+
+</main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+
+/* =====================================================
+   CONFIGURATION
+===================================================== */
+
+// Replace this with your deployed Apps Script Web App URL.
+const API_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+const MODULES = [
+  {id:"welcome",day:1,name:"Welcome to METI – Teams > METI Portal"},
+  {id:"phase1_video",day:1,name:"Phase One Video"},
+  {id:"phase1_material",day:1,name:"Phase One Material & Vehicles"},
+  {id:"practical_tasks",day:1,name:"Practical Tasks: 9106 / 8281 / 0841"},
+  {id:"taxonomy",day:1,name:"Taxonomy"},
+  {id:"highway_video",day:2,name:"Highway Video"},
+  {id:"highway_material",day:2,name:"Highway Material"},
+  {id:"highway_task",day:2,name:"Highway Practical Task (73)"},
+  {id:"em4",day:3,name:"EM4"},
+  {id:"vehicles_signals",day:3,name:"Vehicles Signals"}
+];
+
+let currentID = "";
+let currentPIN = "";
+let traineeData = null;
+let managerKey = "";
+let managerTrainees = [];
+
+/* =====================================================
+   API CONNECTION
+===================================================== */
+
+/*
+ * All requests use POST through a temporary hidden iframe.
+ * The response is delivered with postMessage.
+ * This avoids exposing the PIN in URL query parameters.
+ */
+
+function api(payload) {
+  return new Promise((resolve,reject)=>{
+
+    if(API_URL.includes("PASTE_YOUR")) {
+      reject(new Error("Please configure the Apps Script API URL."));
+      return;
+    }
+
+    const frame = document.createElement("iframe");
+    const form = document.createElement("form");
+    const frameName = "meti_frame_" +
+      Date.now() + "_" + Math.floor(Math.random()*100000);
+
+    frame.name = frameName;
+    frame.style.display = "none";
+
+    form.method = "POST";
+    form.action = API_URL;
+    form.target = frameName;
+    form.style.display = "none";
+
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "payload";
+    input.value = JSON.stringify(payload);
+
+    form.appendChild(input);
+
+    let finished = false;
+
+    const cleanup = () => {
+      window.removeEventListener("message",onMessage);
+      clearTimeout(timeout);
+      form.remove();
+      frame.remove();
+    };
+
+    const onMessage = event => {
+      if(event.source !== frame.contentWindow) return;
+
+      const message = event.data;
+
+      if(!message || message.type !== "METI_API_RESPONSE") return;
+
+      finished = true;
+      cleanup();
+
+      resolve(message.result);
+    };
+
+    const timeout = setTimeout(()=>{
+      if(finished) return;
+
+      finished = true;
+      cleanup();
+
+      reject(new Error("Request timed out. Check your connection."));
+    },30000);
+
+    window.addEventListener("message",onMessage);
+
+    document.body.appendChild(frame);
+    document.body.appendChild(form);
+
+    form.submit();
+  });
+}
+
+/* =====================================================
+   UI HELPERS
+===================================================== */
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+
+  toast.textContent = message;
+  toast.classList.remove("hidden");
+
+  setTimeout(()=>{
+    toast.classList.add("hidden");
+  },2800);
+}
+
+function showMessage(id,message,success=false) {
+  const box = document.getElementById(id);
+
+  box.textContent = message;
+  box.className = "message" + (success ? " success" : "");
+}
+
+function clearMessage(id) {
+  const box = document.getElementById(id);
+
+  box.textContent = "";
+  box.className = "message";
+}
+
+function setLoading(button,loading,text) {
+  if(loading) {
+    button.disabled = true;
+    button.dataset.original = button.textContent;
+    button.innerHTML = '<span class="spinner"></span> Please wait...';
+  } else {
+    button.disabled = false;
+    button.textContent = text || button.dataset.original || "Submit";
+  }
+}
+
+/* =====================================================
+   NAVIGATION
+===================================================== */
+
+function showPage(page) {
+
+  const pages = [
+    "auth-page",
+    "trainee-page",
+    "manager-page"
+  ];
+
+  pages.forEach(id=>{
+    document.getElementById(id).classList.add("hidden");
+  });
+
+  if(page === "trainee") {
+
+    if(traineeData) {
+      document.getElementById("trainee-page")
+        .classList.remove("hidden");
+    } else {
+      document.getElementById("auth-page")
+        .classList.remove("hidden");
+    }
+
+  } else {
+
+    document.getElementById("manager-page")
+      .classList.remove("hidden");
+  }
+
+  document.querySelectorAll(".nav-btn").forEach(btn=>{
+    btn.classList.toggle(
+      "active",
+      btn.dataset.page === page
+    );
+  });
+}
+
+function toggleAuth() {
+
+  const login = document.getElementById("login-form");
+  const register = document.getElementById("register-form");
+
+  const isLogin = !login.classList.contains("hidden");
+
+  login.classList.toggle("hidden",isLogin);
+  register.classList.toggle("hidden",!isLogin);
+
+  document.getElementById("register-toggle")
+    .classList.toggle("hidden",isLogin);
+
+  document.getElementById("login-toggle")
+    .classList.toggle("hidden",!isLogin);
+
+  document.getElementById("auth-title").textContent =
+    isLogin ? "Activate Your Account" : "Welcome to METI";
+
+  document.getElementById("auth-description").textContent =
+    isLogin
+      ? "Complete your registration to start training."
+      : "Enter your National ID and PIN to continue.";
+
+  clearMessage("auth-message");
+}
+
+/* =====================================================
+   REGISTRATION
+===================================================== */
+
+document.getElementById("register-form")
+.addEventListener("submit",async event=>{
+
+  event.preventDefault();
+
+  const button = event.submitter;
+
+  const data = {
+    action:"register",
+    name:document.getElementById("reg-name").value.trim(),
+    nationalId:document.getElementById("reg-id").value.trim(),
+    email:document.getElementById("reg-email").value.trim(),
+    phone:document.getElementById("reg-phone").value.trim(),
+    joiningDate:document.getElementById("reg-date").value,
+    trainer:document.getElementById("reg-trainer").value.trim(),
+    shift:document.getElementById("reg-shift").value,
+    pin:document.getElementById("reg-pin").value.trim()
+  };
+
+  const confirmPin =
+    document.getElementById("reg-pin-confirm").value.trim();
+
+  if(!/^\d{14}$/.test(data.nationalId)) {
+    showMessage("auth-message","National ID must contain 14 digits.");
+    return;
+  }
+
+  if(!/^\d{6}$/.test(data.pin)) {
+    showMessage("auth-message","PIN must contain 6 digits.");
+    return;
+  }
+
+  if(data.pin !== confirmPin) {
+    showMessage("auth-message","PIN confirmation does not match.");
+    return;
+  }
+
+  setLoading(button,true);
+
+  try {
+
+    const result = await api(data);
+
+    if(!result.success) {
+      throw new Error(result.message);
+    }
+
+    showMessage(
+      "auth-message",
+      "Account activated. Signing you in...",
+      true
+    );
+
+    document.getElementById("login-id").value = data.nationalId;
+    document.getElementById("login-pin").value = data.pin;
+
+    setTimeout(()=>{
+      toggleAuth();
+      document.getElementById("login-form").requestSubmit();
+    },500);
+
+  } catch(error) {
+
+    showMessage("auth-message",error.message);
+
+  } finally {
+
+    setLoading(button,false,"Activate Account");
+  }
+
+});
+
+/* =====================================================
+   LOGIN
+===================================================== */
+
+document.getElementById("login-form")
+.addEventListener("submit",async event=>{
+
+  event.preventDefault();
+
+  const button = event.submitter;
+
+  const id = document.getElementById("login-id").value.trim();
+  const pin = document.getElementById("login-pin").value.trim();
+
+  if(!/^\d{14}$/.test(id)) {
+    showMessage("auth-message","Enter a valid 14-digit National ID.");
+    return;
+  }
+
+  if(!/^\d{6}$/.test(pin)) {
+    showMessage("auth-message","Enter your 6-digit PIN.");
+    return;
+  }
+
+  setLoading(button,true);
+
+  try {
+
+    const result = await api({
+      action:"login",
+      nationalId:id,
+      pin:pin
+    });
+
+    if(!result.success) {
+      throw new Error(result.message);
+    }
+
+    currentID = id;
+    currentPIN = pin;
+    traineeData = result;
+
+    document.getElementById("user-chip").textContent =
+      result.trainee.name;
+
+    renderTrainee(result);
+
+    showPage("trainee");
+
+  } catch(error) {
+
+    showMessage("auth-message",error.message);
+
+  } finally {
+
+    setLoading(button,false,"Sign In");
+  }
+
+});
+
+/* =====================================================
+   TRAINEE DASHBOARD
+===================================================== */
+
+function renderTrainee(data) {
+
+  const trainee = data.trainee;
+  const progress = data.progress;
+
+  document.getElementById("welcome-name").textContent =
+    "Welcome, " + trainee.name;
+
+  document.getElementById("overall-value").textContent =
+    progress.percentage + "%";
+
+  document.getElementById("overall-label").textContent =
+    progress.percentage + "%";
+
+  document.getElementById("overall-bar").style.width =
+    progress.percentage + "%";
+
+  document.getElementById("completed-value").textContent =
+    progress.completed + "/" + progress.total;
+
+  document.getElementById("trainer-value").textContent =
+    trainee.trainer || "Not Assigned";
+
+  document.getElementById("final-value").textContent =
+    trainee.finalStatus;
+
+  document.getElementById("feedback").textContent =
+    trainee.trainerFeedback || "No feedback yet.";
+
+  document.getElementById("gaps").textContent =
+    trainee.knowledgeGaps || "No notes yet.";
+
+  const container = document.getElementById("days-container");
+
+  container.innerHTML = "";
+
+  const dayTitles = {
+    1:"Introduction & Phase One",
+    2:"Highway Training",
+    3:"EM4 & Vehicles Signals"
+  };
+
+  [1,2,3].forEach(day=>{
+
+    const daily = progress.daily.find(item=>item.day===day);
+
+    const modules = progress.modules.filter(
+      item=>item.day===day
+    );
+
+    const card = document.createElement("div");
+    card.className = "card day-card";
+
+    const head = document.createElement("div");
+    head.className = "day-head";
+
+    const titleBox = document.createElement("div");
+
+    const tag = document.createElement("span");
+    tag.className = "day-tag";
+    tag.textContent = "DAY " + day;
+
+    const title = document.createElement("h3");
+    title.textContent = dayTitles[day];
+
+    titleBox.append(tag,title);
+
+    const percentage = document.createElement("strong");
+    percentage.textContent = daily.percentage + "%";
+
+    head.append(titleBox,percentage);
+
+    const track = document.createElement("div");
+    track.className = "progress-track";
+
+    const fill = document.createElement("div");
+    fill.className = "progress-fill";
+    fill.style.width = daily.percentage + "%";
+
+    track.appendChild(fill);
+
+    const list = document.createElement("div");
+
+    card.append(head,track,list);
+
+    modules.forEach(module=>{
+
+      const row = document.createElement("div");
+      row.className = "module";
+
+      const top = document.createElement("div");
+      top.className = "module-top";
+
+      const name = document.createElement("div");
+      name.className = "module-name";
+      name.textContent = module.name;
+
+      const select = document.createElement("select");
+
+      ["Not Started","In Progress","Completed"].forEach(status=>{
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = status;
+        option.selected = module.status === status;
+        select.appendChild(option);
+      });
+
+      const notesBox = document.createElement("div");
+      notesBox.className = "module-notes";
+
+      const notes = document.createElement("input");
+      notes.value = module.notes || "";
+      notes.placeholder = "Optional notes...";
+
+      const completedInfo = document.createElement("div");
+      completedInfo.className = "module-info";
+
+      if(module.completedAt) {
+        completedInfo.textContent =
+          "Completed: " + new Date(module.completedAt).toLocaleString();
+      }
+
+      select.addEventListener("change",async()=>{
+        await saveModule(
+          module.id,
+          select.value,
+          notes.value,
+          select,
+          notes
+        );
+      });
+
+      notes.addEventListener("change",async()=>{
+        await saveModule(
+          module.id,
+          select.value,
+          notes.value,
+          select,
+          notes
+        );
+      });
+
+      top.append(name,select);
+      notesBox.append(notes);
+
+      row.append(top,notesBox,completedInfo);
+
+      list.appendChild(row);
+    });
+
+    container.appendChild(card);
+  });
+}
+
+/* =====================================================
+   SAVE TRAINING PROGRESS
+===================================================== */
+
+async function saveModule(moduleId,status,notes,select,notesInput) {
+
+  select.disabled = true;
+  notesInput.disabled = true;
+
+  try {
+
+    const result = await api({
+      action:"saveProgress",
+      nationalId:currentID,
+      pin:currentPIN,
+      moduleId,
+      status,
+      notes
+    });
+
+    if(!result.success) {
+      throw new Error(result.message);
+    }
+
+    const updated = await api({
+      action:"login",
+      nationalId:currentID,
+      pin:currentPIN
+    });
+
+    if(!updated.success) {
+      throw new Error(updated.message);
+    }
+
+    traineeData = updated;
+    renderTrainee(updated);
+
+    showToast("Progress saved successfully.");
+
+  } catch(error) {
+
+    showToast("Save failed: " + error.message);
+
+  } finally {
+
+    select.disabled = false;
+    notesInput.disabled = false;
+  }
+}
+
+/* =====================================================
+   MANAGER DASHBOARD
+===================================================== */
+
+async function loadManager() {
+
+  const button = document.querySelector(
+    "#manager-login button"
+  );
+
+  managerKey = document.getElementById("manager-key").value.trim();
+
+  if(!managerKey) {
+    showMessage("manager-message","Enter your manager key.");
+    return;
+  }
+
+  setLoading(button,true);
+
+  try {
+
+    const result = await api({
+      action:"managerDashboard",
+      managerKey
+    });
+
+    if(!result.success) {
+      throw new Error(result.message);
+    }
+
+    managerTrainees = result.trainees;
+
+    document.getElementById("manager-login")
+      .classList.add("hidden");
+
+    document.getElementById("manager-data")
+      .classList.remove("hidden");
+
+    document.getElementById("m-total").textContent =
+      result.summary.total;
+
+    document.getElementById("m-training").textContent =
+      result.summary.inTraining;
+
+    document.getElementById("m-completed").textContent =
+      result.summary.completed;
+
+    document.getElementById("m-retraining").textContent =
+      result.summary.needsRetraining;
+
+    renderManagerRows(managerTrainees);
+
+  } catch(error) {
+
+    showMessage("manager-message",error.message);
+
+  } finally {
+
+    setLoading(button,false,"Access Dashboard");
+  }
+}
+
+function renderManagerRows(trainees) {
+
+  const tbody = document.getElementById("manager-rows");
+
+  tbody.innerHTML = "";
+
+  trainees.forEach((trainee,index)=>{
+
+    const tr = document.createElement("tr");
+
+    const name = document.createElement("td");
+    name.textContent = trainee.name;
+
+    const id = document.createElement("td");
+    id.textContent = trainee.nationalId;
+
+    const trainer = document.createElement("td");
+    trainer.textContent = trainee.trainer || "-";
+
+    const progress = document.createElement("td");
+    progress.textContent = trainee.percentage + "%";
+
+    const statusCell = document.createElement("td");
+    const status = document.createElement("select");
+
+    [
+      "In Training",
+      "Completed",
+      "Needs Retraining",
+      "Ready for Production"
+    ].forEach(value=>{
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      option.selected = value === trainee.finalStatus;
+      status.appendChild(option);
+    });
+
+    statusCell.appendChild(status);
+
+    const action = document.createElement("td");
+
+    const save = document.createElement("button");
+    save.className = "btn btn-small";
+    save.textContent = "Save";
+
+    save.addEventListener("click",()=>{
+      showToast(
+        "For security, update a trainee using their full National ID in the manager editor."
+      );
+    });
+
+    action.appendChild(save);
+
+    tr.append(name,id,trainer,progress,statusCell,action);
+    tbody.appendChild(tr);
+  });
+}
+
+function filterManagerRows() {
+
+  const query = document.getElementById("trainee-search")
+    .value.toLowerCase();
+
+  const filtered = managerTrainees.filter(trainee=>
+    String(trainee.name).toLowerCase().includes(query)
+  );
+
+  renderManagerRows(filtered);
+}
+
+/* =====================================================
+   SIGN OUT
+===================================================== */
+
+function logout() {
+
+  currentID = "";
+  currentPIN = "";
+  traineeData = null;
+
+  document.getElementById("login-form").reset();
+  document.getElementById("register-form").reset();
+
+  document.getElementById("user-chip").textContent =
+    "Not signed in";
+
+  showPage("trainee");
+}
+
+function logoutManager() {
+
+  managerKey = "";
+  managerTrainees = [];
+
+  document.getElementById("manager-key").value = "";
+
+  document.getElementById("manager-login")
+    .classList.remove("hidden");
+
+  document.getElementById("manager-data")
+    .classList.add("hidden");
+
+  clearMessage("manager-message");
+
+  showPage("manager");
+}
+
+</script>
+
+</body>
+</html>
