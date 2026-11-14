@@ -585,66 +585,50 @@ let signedInId = ""; // the ID typed at sign-in, kept only in memory
 const $ = id => document.getElementById(id);
 
 /* =====================================================
-   API CONNECTION  (hidden iframe + postMessage)
+   API CONNECTION  (fetch → Apps Script web app)
 ===================================================== */
 
-function api(payload) {
-  return new Promise((resolve, reject) => {
+/*
+ * POST with Content-Type text/plain avoids a CORS preflight,
+ * which Apps Script web apps don't answer.
+ */
+async function api(payload) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
 
-    const frame = document.createElement("iframe");
-    const form = document.createElement("form");
-    const frameName = "meti_frame_" + Date.now() + "_" +
-      Math.floor(Math.random() * 100000);
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      body: JSON.stringify(payload),
+      redirect: "follow",
+      signal: controller.signal
+    });
 
-    frame.name = frameName;
-    frame.style.display = "none";
+    if (!response.ok) {
+      throw new Error("Server error (" + response.status + ").");
+    }
 
-    form.method = "POST";
-    form.action = API_URL;
-    form.target = frameName;
-    form.style.display = "none";
+    return await response.json();
 
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = "payload";
-    input.value = JSON.stringify(payload);
-    form.appendChild(input);
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("Request timed out. Check your connection.");
+    }
 
-    let finished = false;
+    if (error instanceof SyntaxError) {
+      throw new Error("The server didn't return data. Check that the web app is deployed for 'Anyone'.");
+    }
 
-    const cleanup = () => {
-      window.removeEventListener("message", onMessage);
-      clearTimeout(timeout);
-      form.remove();
-      frame.remove();
-    };
+    if (error instanceof TypeError) {
+      throw new Error("Couldn't reach the server. Check your connection and the deployment.");
+    }
 
-    const onMessage = event => {
-      if (event.source !== frame.contentWindow) return;
+    throw error;
 
-      const message = event.data;
-
-      if (!message || message.type !== "METI_API_RESPONSE") return;
-
-      finished = true;
-      cleanup();
-      resolve(message.result);
-    };
-
-    const timeout = setTimeout(() => {
-      if (finished) return;
-
-      finished = true;
-      cleanup();
-      reject(new Error("Request timed out. Check your connection."));
-    }, 30000);
-
-    window.addEventListener("message", onMessage);
-
-    document.body.appendChild(frame);
-    document.body.appendChild(form);
-    form.submit();
-  });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /* =====================================================
