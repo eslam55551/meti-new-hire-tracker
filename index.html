@@ -133,7 +133,8 @@ main {max-width:1160px;margin:0 auto;padding:28px 28px 80px}
 .panel-sub {font-size:14px;color:var(--muted);margin-bottom:16px}
 .row-2 {display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:18px}
 .row-2.even {grid-template-columns:1fr 1fr}
-.stack {display:grid;gap:18px}
+.stack {display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.row-2>*,.nums>*{min-width:0}
 .section-title {font-size:24px;margin:40px 0 16px}
 
 /* ---------- Buttons & forms ---------- */
@@ -368,7 +369,7 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .admin-login {max-width:440px;margin:40px auto}
 .admin-login .sign {margin-bottom:22px}
 .admin-login .sign::after {display:none}
-.tabs-seg {display:inline-flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:20px;flex-wrap:wrap}
+.tabs-seg {max-width:100%;overflow-x:auto;display:inline-flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:20px;flex-wrap:wrap}
 .tabs-seg button {border:0;background:none;padding:8px 16px;border-radius:10px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:8px;transition:background .2s,color .2s}
 .tabs-seg button:hover {color:var(--ink);background:var(--surface-2)}
 .tabs-seg button.active {background:var(--accent);color:var(--accent-ink)}
@@ -431,6 +432,59 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
 @keyframes toastIn {from{opacity:0;transform:translateX(40px)}}
 #confetti {position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
 
+
+/* ---------- Team data ---------- */
+.filters {padding:16px 18px}
+.filters .toolbar {margin-bottom:12px}
+.period-row {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.presets {display:inline-flex;gap:4px;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
+.presets button {border:0;background:none;padding:6px 12px;border-radius:9px;font:600 14px var(--font-b);color:var(--muted);transition:background .2s,color .2s}
+.presets button:hover {color:var(--ink)}
+.presets button.active {background:var(--accent);color:#fff}
+.custom-range {display:inline-flex;align-items:center;gap:8px}
+.custom-range input {padding:6px 10px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--ink);color-scheme:dark;outline:none}
+[data-theme="light"] .custom-range input {color-scheme:light}
+#rep-body {transition:opacity .2s}
+#rep-body.busy {opacity:.55;pointer-events:none}
+.num.pick {cursor:pointer;transition:border-color .2s,transform .25s var(--ease)}
+.num.pick:hover {transform:translateY(-2px)}
+.num.pick.on {border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.pick-row {border:0;background:none;padding:6px 8px;margin:0 -8px;border-radius:10px;text-align:left;color:inherit;width:calc(100% + 16px);transition:background .2s}
+.pick-row:hover {background:var(--surface-2)}
+.pick-row.on {background:var(--accent-soft)}
+.ellip {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl {display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:8px}
+.tl-col {flex:1;height:100%;display:flex;align-items:flex-end;min-width:2px}
+.tl-col i {display:block;width:100%;height:var(--h);min-height:3px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#6db3dc,#2f7aa3);transform-origin:bottom;animation:growY .8s var(--ease) both;transition:filter .2s}
+.tl-col:hover i {filter:brightness(1.3)}
+@keyframes growY {from{transform:scaleY(0)}}
+.tl-axis {display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)}
+.data-wrap {max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.tbl.data th {position:sticky;top:0;background:var(--surface);z-index:1}
+.tbl.data td {max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.pager {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
+.pager-btns {display:inline-flex;align-items:center;gap:10px}
+
+
+.toggle {display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);padding:9px 12px;border-radius:var(--r-sm);font:600 14px var(--font-b);transition:background .2s,color .2s,border-color .2s}
+.toggle:hover {color:var(--ink);border-color:var(--line-2)}
+.toggle.on {background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent)}
+.drawer-h {font-size:17px;margin:26px 0 12px}
+.drawer-chips {margin-bottom:18px}
+.drawer-chips .pill {background:var(--surface-2)}
+.drawer-chips .pill.ok {background:var(--ok-soft)}
+.drawer-chips .pill.warn {background:var(--warn-soft)}
+.dstage {margin-bottom:18px}
+.dstage-head {display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.dstage .step {padding:9px 6px}
+.notes {display:grid;gap:10px}
+.note {background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+.note-top {display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:4px;flex-wrap:wrap}
+.note p {white-space:pre-wrap;word-break:break-word}
+.mrow {border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:8px;padding:0 12px}
+.mrow summary {padding:10px 0;cursor:pointer;font-weight:600}
+.mrow-grid {display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:12px}
+
 /* ---------- Responsive ---------- */
 @media (max-width:900px) {
   main {padding:20px 16px 60px}
@@ -453,7 +507,13 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
 @media (max-width:560px) {
   .tabs button {padding:0 8px;font-size:14px}
   .brand-div,.brand small,.who {display:none}
-  .logo {height:30px}
+  .logo {height:24px}
+  .top {padding:0 10px}
+  .tabs button {padding:0 6px;font-size:13px}
+  .tabs button::after {left:6px;right:6px}
+  .top .btn.sm {padding:6px 8px;font-size:13px}
+  .icon-btn {width:34px;height:34px}
+  .brand {margin-right:2px}
   .top {gap:6px}
   .top-right {gap:8px}
   .top .btn.sm {padding:6px 10px}
@@ -479,7 +539,7 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
   <a class="brand" href="#" id="brand" aria-label="METI Training Hub"><img class="logo" alt="METI, Micro Engineering Tech Inc." src="data:image/png;base64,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"><span class="brand-div"></span><small>Training Hub</small></a>
 
   <nav class="tabs" aria-label="Sections">
-    <button type="button" data-page="trainee" class="active">My training</button>
+    <button type="button" data-page="trainee" class="active">Training</button>
     <button type="button" data-page="manager">Dashboard</button>
   </nav>
 
@@ -544,6 +604,10 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
           <label for="reg-phone">Phone number</label>
           <input id="reg-phone" type="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
         </div>
+      </div>
+      <div class="field">
+        <label for="reg-trainer">Your trainer</label>
+        <select id="reg-trainer"><option value="">Choose your trainer</option></select>
       </div>
       <div class="field">
         <label for="reg-site">Site</label>
@@ -699,6 +763,7 @@ const $ = id => document.getElementById(id);
 const state = {
   page: "trainee",
   trainee: null,
+  trainers: [],
   id: "",
   openStages: new Set(),
   saveSeq: 0,
@@ -1172,8 +1237,26 @@ $("signout").addEventListener("click", () => {
    SIGN IN + CREATE PROFILE
 ===================================================== */
 
+async function loadTrainers() {
+  try {
+    const result = await api({action: "trainers"});
+
+    if (!result.success) return;
+
+    state.trainers = result.trainers;
+
+    $("reg-trainer").replaceChildren(
+      h("option", {value: ""}, "Choose your trainer"),
+      ...result.trainers.map(t => h("option", {value: t.name}, t.name + (t.shift && t.shift !== "All" ? " (" + shiftLabel(t.shift) + ")" : "")))
+    );
+
+  } catch (error) { /* the form still works without the list */ }
+}
+
 function showAuthMode(mode) {
   const register = mode === "register";
+
+  if (register) loadTrainers();
 
   $("login-form").classList.toggle("hidden", register);
   $("register-form").classList.toggle("hidden", !register);
@@ -1241,14 +1324,16 @@ $("register-form").addEventListener("submit", async event => {
     nationalId: $("reg-id").value.trim(),
     email: $("reg-email").value.trim(),
     phone: $("reg-phone").value.trim(),
-    site: $("reg-site").value
+    site: $("reg-site").value,
+    trainer: $("reg-trainer").value
   };
 
   const problem =
     !data.name ? "Enter your full name." :
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) ? "Enter a valid email address." :
     !/^[0-9+\s-]{8,16}$/.test(data.phone) ? "Enter a valid phone number." :
-    !data.site ? "Choose your site." : "";
+    !data.site ? "Choose your site." :
+    (state.trainers.length && !data.trainer) ? "Choose your trainer." : "";
 
   if (problem) {
     shake($("register-form"));
@@ -1781,6 +1866,9 @@ async function refreshDashboard() {
 function logoutAdmin() {
   closeDrawer(true);
 
+  rep.data = null;
+  Object.assign(rep, {shift: "", preset: "all", from: "", to: "", state: "", q: "", mine: null, extra: false, page: 1});
+
   Object.assign(admin, {signedIn: false, id: "", name: "", key: "", role: "", shift: "", canManage: false, trainees: [], summary: null, users: []});
 
   $("admin-form").reset();
@@ -1795,8 +1883,8 @@ function logoutAdmin() {
 function renderAdminTabs() {
   const tabs = [
     ["overview", "Overview", "chart"],
-    ["attendance", "Attendance", "calendar"],
-    ["trainees", "Trainees", "users"]
+    ["people", "People", "users"],
+    ["attendance", "Attendance", "calendar"]
   ];
 
   if (admin.canManage) tabs.push(["admins", "Users", "shield"]);
@@ -1814,8 +1902,8 @@ function renderAdminPanel() {
   const panel = $("admin-panel");
   const builders = {
     overview: overviewPanel,
+    people: peoplePanel,
     attendance: attendancePanel,
-    trainees: traineesPanel,
     admins: usersPanel
   };
 
@@ -1825,6 +1913,7 @@ function renderAdminPanel() {
   panel.classList.add("view", "enter");
 
   if (admin.tab === "attendance") loadAttendance();
+  if (admin.tab === "people") loadPeople();
   if (admin.tab === "admins") renderUserRows();
 }
 
@@ -1865,8 +1954,8 @@ function overviewPanel() {
     h("div", {class: "nums"},
       num("Trainees", s.total, "users"),
       num("Present today", s.presentToday, "calendar", "of " + s.total),
-      num("Completed", s.completed, "trophy"),
-      num("Needs retraining", s.needsRetraining, "alert")
+      num("In training", s.inTraining, "user"),
+      num("In production (P)", s.completed, "trophy")
     )
   );
 
@@ -2005,159 +2094,642 @@ async function loadAttendance() {
   }
 }
 
-/* ---------- Trainees ---------- */
+/* ---------- People (Master sheets + Tracker, merged by National ID) ---------- */
 
-function traineesPanel() {
-  const search = h("input", {placeholder: "Search by name, ID or site", value: admin.q, "aria-label": "Search trainees"});
-  const site = h("select", {"aria-label": "Filter by site"},
-    h("option", {value: ""}, "All sites"),
-    SITES.map(s => h("option", {value: s, selected: s === admin.site}, s)));
-  const shiftSel = h("select", {"aria-label": "Filter by shift"},
-    h("option", {value: ""}, "All shifts"),
-    SHIFTS.filter(v => v !== "All").map(v => h("option", {value: v, selected: v === admin.shiftFilter}, shiftLabel(v))));
-  const status = h("select", {"aria-label": "Filter by status"},
-    h("option", {value: ""}, "All statuses"),
-    FINAL_STATUSES.map(s => h("option", {value: s, selected: s === admin.status}, s)));
+const rep = {
+  shift: "", preset: "all", from: "", to: "", state: "", q: "", mine: null, extra: false,
+  page: 1, pageSize: 50, seq: 0, data: null, timer: 0
+};
 
-  const body = h("tbody", {id: "trainee-rows"});
-  const count = h("span", {class: "muted"});
+const PRESETS = [
+  ["all", "All time"], ["today", "Today"], ["7", "Last 7 days"],
+  ["30", "Last 30 days"], ["month", "This month"], ["custom", "Custom"]
+];
 
-  const render = () => {
-    admin.q = search.value.trim();
-    admin.site = site.value;
-    admin.status = status.value;
-    admin.shiftFilter = shiftSel.value;
+function reportRange() {
+  const today = todayCairo();
 
-    const q = admin.q.toLowerCase();
-
-    const rows = admin.trainees.filter(t =>
-      (!q || [t.name, t.nationalId, t.site].some(v => String(v || "").toLowerCase().includes(q))) &&
-      (!admin.site || t.site === admin.site) &&
-      (!admin.shiftFilter || t.shift === admin.shiftFilter) &&
-      (!admin.status || t.finalStatus === admin.status));
-
-    count.textContent = rows.length + " of " + admin.trainees.length;
-
-    body.replaceChildren(...rows.map((t, i) => {
-      const row = h("tr", {class: "click", style: "--i:" + Math.min(i, 14), tabindex: "0"},
-        h("td", {}, h("span", {class: "who-cell"}, avatar(t.name, 32), t.name)),
-        h("td", {text: t.site || "-"}),
-        h("td", {text: shiftLabel(t.shift) || "-"}),
-        h("td", {text: t.phone || "-"}),
-        h("td", {text: t.daysAttended}),
-        h("td", {}, h("span", {class: "pill " + (t.presentToday ? "ok" : ""), text: t.presentToday ? "Here" : "Not yet"})),
-        h("td", {}, h("div", {class: "mini-bar"},
-          h("div", {class: "bar"}, h("i", {style: "--w:" + t.percentage + "%"})),
-          h("b", {text: t.percentage + "%"}))),
-        h("td", {}, h("span", {class: "pill " + statusClass(t.finalStatus), text: t.finalStatus}))
-      );
-
-      row.addEventListener("click", () => openTraineeDrawer(t));
-      row.addEventListener("keydown", event => { if (event.key === "Enter") openTraineeDrawer(t); });
-
-      return row;
-    }));
-
-    if (!rows.length) {
-      body.replaceChildren(h("tr", {}, h("td", {colspan: 8}, emptyState("No trainees match", "Try a different search or clear the filters."))));
-    }
-  };
-
-  [search, site, shiftSel, status].forEach(el => el.addEventListener("input", render));
-
-  const panel = h("div", {class: "panel"},
-    h("div", {class: "toolbar"},
-      h("div", {class: "grow"}, search), site, shiftSel, status, count),
-    h("div", {class: "table-wrap"},
-      h("table", {class: "tbl"},
-        h("thead", {}, h("tr", {}, ["Trainee", "Site", "Shift", "Phone", "Days", "Today", "Progress", "Status"].map(t => h("th", {text: t})))),
-        body))
-  );
-
-  render();
-
-  return panel;
+  switch (rep.preset) {
+    case "today": return [today, today];
+    case "7": return [shiftDate(today, -6), today];
+    case "30": return [shiftDate(today, -29), today];
+    case "month": return [today.slice(0, 8) + "01", today];
+    case "custom": return [rep.from, rep.to];
+    default: return ["", ""];
+  }
 }
 
-function openTraineeDrawer(t) {
+function isMine() {
+  return rep.mine === null ? admin.role === "Training Member" : rep.mine;
+}
+
+function reportRequest(extra) {
+  const [from, to] = reportRange();
+
+  return {
+    action: "people", ...adminAuth(),
+    shift: rep.shift, from, to, state: rep.state, q: rep.q, mine: isMine(), extra: rep.extra, ...extra
+  };
+}
+
+function peoplePanel() {
+  const shiftSel = h("select", {id: "rep-shift", "aria-label": "Shift"});
+  const stateSel = h("select", {id: "rep-state", "aria-label": "State"});
+  const search = h("input", {id: "rep-q", placeholder: "Search name, National ID, trainer", value: rep.q, "aria-label": "Search"});
+
+  const from = h("input", {type: "date", value: rep.from, "aria-label": "From date"});
+  const to = h("input", {type: "date", value: rep.to, "aria-label": "To date"});
+  const custom = h("div", {class: "custom-range" + (rep.preset === "custom" ? "" : " hidden")},
+    from, h("span", {class: "muted", text: "to"}), to);
+
+  const presetBar = h("div", {class: "presets", role: "group", "aria-label": "Period"},
+    PRESETS.map(([id, label]) => h("button", {
+      type: "button", class: rep.preset === id ? "active" : "",
+      onclick: event => {
+        rep.preset = id;
+        rep.page = 1;
+        presetBar.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === event.currentTarget));
+        custom.classList.toggle("hidden", id !== "custom");
+        if (id !== "custom") loadPeople();
+      }
+    }, label)));
+
+  shiftSel.addEventListener("change", () => { rep.shift = shiftSel.value; rep.page = 1; loadPeople(); });
+  stateSel.addEventListener("change", () => { rep.state = stateSel.value; rep.page = 1; loadPeople(); });
+
+  search.addEventListener("input", () => {
+    clearTimeout(rep.timer);
+    rep.timer = setTimeout(() => { rep.q = search.value.trim(); rep.page = 1; loadPeople(); }, 350);
+  });
+
+  [from, to].forEach(input => input.addEventListener("change", () => {
+    rep.from = from.value;
+    rep.to = to.value;
+    rep.page = 1;
+    loadPeople();
+  }));
+
+  const mine = h("button", {type: "button", id: "rep-mine", class: "toggle" + (isMine() ? " on" : ""), "aria-pressed": String(isMine())},
+    icon("user", 15), "My trainees");
+
+  mine.addEventListener("click", () => {
+    rep.mine = !isMine();
+    rep.page = 1;
+    mine.classList.toggle("on", rep.mine);
+    mine.setAttribute("aria-pressed", String(rep.mine));
+    loadPeople();
+  });
+
+  const more = h("button", {type: "button", class: "toggle" + (rep.extra ? " on" : ""), "aria-pressed": String(rep.extra)},
+    icon("grid", 15), "More columns");
+
+  more.addEventListener("click", () => {
+    rep.extra = !rep.extra;
+    more.classList.toggle("on", rep.extra);
+    more.setAttribute("aria-pressed", String(rep.extra));
+    loadPeople();
+  });
+
+  const reset = h("button", {class: "btn ghost sm", type: "button", onclick: () => {
+    Object.assign(rep, {shift: "", preset: "all", from: "", to: "", state: "", q: "", mine: null, extra: false, page: 1});
+    renderAdminPanel();
+  }}, "Clear filters");
+
+  return h("div", {class: "stack"},
+    h("div", {class: "panel filters"},
+      h("div", {class: "toolbar"},
+        h("div", {class: "grow"}, search), shiftSel, stateSel, mine, more, reset),
+      h("div", {class: "period-row"},
+        h("span", {class: "muted", text: "Join date"}), presetBar, custom)
+    ),
+    h("div", {id: "rep-body", class: "stack"})
+  );
+}
+
+async function loadPeople() {
+  const body = $("rep-body");
+
+  if (!body) return;
+
+  const token = ++rep.seq;
+
+  if (!rep.data) {
+    body.replaceChildren(h("div", {class: "panel"}, h("div", {class: "skel"}), h("div", {class: "skel"}), h("div", {class: "skel"})));
+  } else {
+    body.classList.add("busy");
+  }
+
+  try {
+    const result = await api(reportRequest({page: rep.page, pageSize: rep.pageSize}));
+
+    if (token !== rep.seq || !$("rep-body")) return;
+
+    if (!result.success) throw new Error(result.message);
+
+    rep.data = result;
+    renderPeople(result);
+
+  } catch (error) {
+    if ($("rep-body")) {
+      $("rep-body").classList.remove("busy");
+      $("rep-body").replaceChildren(h("div", {class: "panel"}, emptyState("Couldn't load the people list", error.message)));
+    }
+  }
+}
+
+function fillSelect(select, firstLabel, values, current) {
+  select.replaceChildren(
+    h("option", {value: ""}, firstLabel),
+    ...values.map(v => h("option", {value: v.value, selected: v.value === current}, v.label))
+  );
+}
+
+/* Groups daily counts by week when the range is long. */
+function chartBuckets(byDate) {
+  if (!byDate.length) return [];
+
+  const span = (new Date(byDate[byDate.length - 1].d) - new Date(byDate[0].d)) / 86400000;
+
+  if (span <= 62) return byDate.map(x => ({label: fmtDate(x.d), key: x.d, n: x.n}));
+
+  const weeks = {};
+
+  byDate.forEach(x => {
+    const date = new Date(x.d + "T00:00:00Z");
+    const back = (date.getUTCDay() + 6) % 7;
+
+    date.setUTCDate(date.getUTCDate() - back);
+
+    const key = date.toISOString().slice(0, 10);
+
+    weeks[key] = (weeks[key] || 0) + x.n;
+  });
+
+  return Object.keys(weeks).sort().map(key => ({label: "Week of " + fmtDate(key), key, n: weeks[key]}));
+}
+
+const stateLabel = v => v || "-";
+
+/* The columns every person has, in the order of the Master sheets. */
+const PERSON_COLS = [
+  ["Name", p => p.name],
+  ["Join Date", p => p.joinDate ? fmtDate(p.joinDate) : ""],
+  ["National ID", p => p.nid],
+  ["Shift", p => p.shifts.map(shiftLabel).join(" + ")],
+  ["PC Training", p => p.pcTraining],
+  ["Training Site", p => p.trainingSite],
+  ["State", p => p.state],
+  ["P Date", p => p.pDate ? fmtDate(p.pDate) : ""],
+  ["Number of Training Days", p => p.trainingDays],
+  ["Trainer", p => p.trainer]
+];
+
+function renderPeople(d) {
+  const body = $("rep-body");
+
+  body.classList.remove("busy");
+
+  const shiftSel = $("rep-shift");
+  const stateSel = $("rep-state");
+
+  fillSelect(shiftSel, "All shifts", d.shifts.map(v => ({value: v, label: shiftLabel(v)})), rep.shift);
+  shiftSel.classList.toggle("hidden", d.shifts.length < 2);
+
+  const stateValues = d.byState.map(x => ({value: x.state, label: x.state + " (" + x.n + ")"}));
+
+  if (rep.state && !d.byState.some(x => x.state === rep.state)) {
+    stateValues.unshift({value: rep.state, label: rep.state + " (0)"});
+  }
+
+  fillSelect(stateSel, "All states", stateValues, rep.state);
+
+  const mineBtn = $("rep-mine");
+
+  if (mineBtn) mineBtn.lastChild.textContent = "My trainees (" + d.mineCount + ")";
+
+  const out = [];
+
+  const missing = Object.keys(d.missing || {});
+
+  if (missing.length) {
+    out.push(h("div", {class: "msg"},
+      "Some columns weren't found: " + missing.map(k => shiftLabel(k) + " → " + d.missing[k].join(", ")).join(" · ") +
+      ". Check the header names in those tabs."));
+  }
+
+  const top = d.byState.slice(0, 3);
+
+  const card = (label, value, st) => {
+    const n = h("div", {class: "n", text: "0"});
+
+    requestAnimationFrame(() => countTo(n, value, "", 700));
+
+    const el = h("div", {class: "panel num" + (st !== undefined ? " pick" : "") + (st !== undefined && rep.state === st ? " on" : "")},
+      h("div", {class: "l", text: label}), n);
+
+    if (st !== undefined) {
+      el.setAttribute("role", "button");
+      el.tabIndex = 0;
+
+      const pick = () => { rep.state = rep.state === st ? "" : st; rep.page = 1; loadPeople(); };
+
+      el.addEventListener("click", pick);
+      el.addEventListener("keydown", e => { if (e.key === "Enter") pick(); });
+    }
+
+    return el;
+  };
+
+  out.push(h("div", {class: "nums"},
+    card("People", d.total),
+    ...top.map(x => card(x.state, x.n, x.state))
+  ));
+
+  const notes = [];
+
+  if (d.merged) notes.push(d.merged + " people appear in more than one row and are merged by National ID.");
+  if (d.noId) notes.push(d.noId + " row(s) have no National ID, so they can't be merged.");
+  if (d.inHub) notes.push(d.inHub + " signed up in the Hub.");
+  if (d.undated) notes.push(d.undated + " have no readable join date, so date filters leave them out.");
+
+  if (notes.length) out.push(h("div", {class: "scope-note"}, icon("info", 16), h("span", {text: notes.join(" ")})));
+
+  const maxState = Math.max(1, ...d.byState.map(x => x.n));
+  const totalBase = d.byState.reduce((sum, x) => sum + x.n, 0) || 1;
+
+  const stateRows = d.byState.map(x =>
+    h("button", {type: "button", class: "bar-row pick-row" + (rep.state === x.state ? " on" : ""), style: "grid-template-columns:150px 1fr 90px",
+      onclick: () => { rep.state = rep.state === x.state ? "" : x.state; rep.page = 1; loadPeople(); }},
+      h("span", {class: "ellip", text: x.state}),
+      h("div", {class: "bar"}, h("i", {style: "--w:" + (x.n / maxState * 100) + "%"})),
+      h("b", {text: x.n + " · " + Math.round(x.n / totalBase * 100) + "%"})));
+
+  const maxShift = Math.max(1, ...d.byShift.map(x => x.n));
+
+  const shiftRows = d.byShift.map(x =>
+    h("div", {class: "bar-row", style: "grid-template-columns:100px 1fr 60px"},
+      h("span", {text: shiftLabel(x.shift)}),
+      h("div", {class: "bar"}, h("i", {style: "--w:" + (x.n / maxShift * 100) + "%"})),
+      h("b", {text: x.n})));
+
+  out.push(h("div", {class: "row-2 even", style: "margin-top:0"},
+    h("div", {class: "panel"},
+      h("h2", {text: "By state"}),
+      h("p", {class: "panel-sub", text: "Select a row to filter the table."}),
+      h("div", {class: "bars"}, stateRows.length ? stateRows : emptyState("No people", "Nothing matches these filters."))),
+    h("div", {class: "panel"},
+      h("h2", {text: "By shift"}),
+      h("p", {class: "panel-sub", text: "People who match the filters."}),
+      h("div", {class: "bars"}, shiftRows.length ? shiftRows : emptyState("No people", "Nothing matches these filters.")))
+  ));
+
+  const buckets = chartBuckets(d.byDate);
+
+  if (buckets.length) {
+    const max = Math.max(...buckets.map(b => b.n));
+
+    out.push(h("div", {class: "panel"},
+      h("h2", {text: "Joined over time"}),
+      h("p", {class: "panel-sub", text: (d.byDate.length > 62 ? "Per week" : "Per day") + ", from " + fmtDate(d.dateMin) + " to " + fmtDate(d.dateMax) + "."}),
+      h("div", {class: "tl", role: "img", "aria-label": "Joins over time"},
+        buckets.map(b => h("div", {class: "tl-col", title: b.label + ": " + b.n}, h("i", {style: "--h:" + (b.n / max * 100) + "%"})))),
+      h("div", {class: "tl-axis"}, h("span", {text: fmtDate(d.dateMin)}), h("span", {text: "Peak " + max}), h("span", {text: fmtDate(d.dateMax)}))
+    ));
+  }
+
+  // Table
+  const head = [...PERSON_COLS.map(c => c[0]), "Progress", "Notes", ...(d.extraColumns || [])];
+  const pages = Math.max(1, Math.ceil(d.total / d.pageSize));
+  const startRow = d.total ? (d.page - 1) * d.pageSize + 1 : 0;
+  const endRow = Math.min(d.total, d.page * d.pageSize);
+
+  const exportBtn = h("button", {class: "btn ghost sm", type: "button"}, "Export CSV");
+
+  exportBtn.addEventListener("click", () => exportPeople(exportBtn));
+
+  const pager = h("div", {class: "pager"},
+    h("span", {class: "muted", text: startRow + "–" + endRow + " of " + d.total}),
+    h("span", {class: "pager-btns"},
+      h("button", {class: "btn ghost sm", type: "button", disabled: d.page <= 1, "aria-label": "Previous page",
+        onclick: () => { rep.page = d.page - 1; loadPeople(); }}, icon("left", 16)),
+      h("span", {text: "Page " + d.page + " / " + pages}),
+      h("button", {class: "btn ghost sm", type: "button", disabled: d.page >= pages, "aria-label": "Next page",
+        onclick: () => { rep.page = d.page + 1; loadPeople(); }}, icon("right", 16))),
+    exportBtn);
+
+  const rowEl = (p, i) => {
+    const tr = h("tr", {class: "click", tabindex: "0", style: "--i:" + Math.min(i, 14)},
+      PERSON_COLS.map(([label, get]) => {
+        const value = get(p);
+
+        if (label === "Name") return h("td", {}, h("span", {class: "who-cell"}, avatar(p.name || "?", 28), value || "-"));
+        if (label === "State") return h("td", {}, value ? h("span", {class: "pill " + (String(value).toUpperCase() === "P" ? "ok" : ""), text: value}) : "-");
+
+        return h("td", {text: value || "-"});
+      }),
+      h("td", {}, p.inHub
+        ? h("div", {class: "mini-bar"}, h("div", {class: "bar"}, h("i", {style: "--w:" + p.percentage + "%"})), h("b", {text: p.percentage + "%"}))
+        : h("span", {class: "muted", text: "Not in Hub"})),
+      h("td", {text: p.notes || "-"}),
+      (p.x || []).map(v => h("td", {title: v, text: v || "-"}))
+    );
+
+    tr.addEventListener("click", () => openPersonDrawer(p));
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") openPersonDrawer(p); });
+
+    return tr;
+  };
+
+  out.push(h("div", {class: "panel"},
+    h("h2", {text: "People"}),
+    h("p", {class: "panel-sub", text: "One row per National ID. Select a person to see details, update progress and write notes."}),
+    h("div", {class: "table-wrap data-wrap"},
+      h("table", {class: "tbl data"},
+        h("thead", {}, h("tr", {}, head.map(c => h("th", {text: c})))),
+        h("tbody", {}, d.rows.length
+          ? d.rows.map(rowEl)
+          : h("tr", {}, h("td", {colspan: head.length}, emptyState("No people", "Try another period, shift or state.")))))),
+    pager
+  ));
+
+  body.replaceChildren(...out);
+}
+
+async function exportPeople(button) {
+  setLoading(button, true);
+
+  try {
+    const result = await api(reportRequest({all: true}));
+
+    if (!result.success) throw new Error(result.message);
+
+    const esc = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const lines = [[...PERSON_COLS.map(c => c[0]), "Progress", "Notes", ...(result.extraColumns || [])].map(esc).join(",")];
+
+    result.rows.forEach(p => lines.push([
+      ...PERSON_COLS.map(([label, get]) => label === "Join Date" || label === "P Date"
+        ? (label === "Join Date" ? p.joinDate : p.pDate) : get(p)),
+      p.inHub ? p.percentage + "%" : "",
+      p.notes || "",
+      ...(p.x || [])
+    ].map(esc).join(",")));
+
+    const blob = new Blob(["﻿" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"});
+    const link = h("a", {href: URL.createObjectURL(blob), download: "meti-people-" + todayCairo() + ".csv"});
+
+    document.body.append(link);
+    link.click();
+    link.remove();
+
+    toast(result.truncated ? "Exported the first 6,000 people." : "Exported " + result.rows.length + " people.");
+
+  } catch (error) {
+    toast(error.message, "error");
+  } finally {
+    setLoading(button, false, "Export CSV");
+  }
+}
+
+/* ---------- Person drawer ---------- */
+
+async function openPersonDrawer(row) {
+  const holder = h("div", {}, h("div", {class: "skel"}), h("div", {class: "skel"}), h("div", {class: "skel"}));
+
+  openDrawer(holder);
+
+  if (!row.nid) {
+    holder.replaceChildren(
+      drawerHead(row.name || "No name", () => closeDrawer()),
+      emptyState("No National ID in the sheet", "This row can't be merged, edited or given notes until it has a National ID in the Master sheet."));
+    return;
+  }
+
+  await refreshPersonDrawer(holder, row);
+}
+
+function drawerHead(name, onClose) {
+  return h("div", {class: "drawer-head"},
+    avatar(name, 48),
+    h("h2", {text: name}),
+    h("button", {class: "icon-btn", style: "border-color:var(--line);color:var(--ink)", type: "button", "aria-label": "Close", onclick: onClose}, icon("x", 18)));
+}
+
+async function refreshPersonDrawer(holder, row) {
+  try {
+    const d = await api({action: "personDetail", ...adminAuth(), nationalId: row.nid});
+
+    if (!d.success) throw new Error(d.message);
+
+    renderPersonDrawer(holder, d);
+
+  } catch (error) {
+    holder.replaceChildren(drawerHead(row.name || "Person", () => closeDrawer()), emptyState("Couldn't open this person", error.message));
+  }
+}
+
+function renderPersonDrawer(holder, d) {
+  const p = d.person;
+  const hub = d.hub;
+
   const info = (ic, label, value) =>
     h("div", {class: "info"}, h("small", {}, icon(ic, 14), label), h("b", {text: value || "-"}));
 
-  const trainer = h("input", {value: t.trainer || "", placeholder: "Trainer name"});
-  const status = h("select", {}, FINAL_STATUSES.map(v => h("option", {value: v, selected: v === t.finalStatus}, v)));
-  const assessment = h("textarea", {value: t.finalAssessment || ""});
-  const feedback = h("textarea", {value: t.trainerFeedback || ""});
-  const gaps = h("textarea", {value: t.knowledgeGaps || ""});
+  const sections = [];
 
-  const field = (label, control, hint) =>
-    h("div", {class: "field"}, h("label", {text: label}), control, hint ? h("div", {class: "hint", text: hint}) : null);
+  sections.push(drawerHead(p.name || "No name", () => closeDrawer()));
 
-  const save = h("button", {class: "btn", type: "button"}, "Save changes");
+  sections.push(h("div", {class: "hero-meta drawer-chips"},
+    ...p.shifts.map(s => h("span", {class: "pill", text: shiftLabel(s)})),
+    p.state ? h("span", {class: "pill " + (String(p.state).toUpperCase() === "P" ? "ok" : ""), text: "State: " + p.state}) : null,
+    h("span", {class: "pill " + (hub ? "ok" : "warn"), text: hub ? "Signed up in the Hub" : "Not signed up in the Hub yet"})));
 
-  save.addEventListener("click", async () => {
-    setLoading(save, true);
+  sections.push(h("div", {class: "info-grid"},
+    info("calendar", "Join Date", p.joinDate ? fmtDate(p.joinDate) : ""),
+    info("user", "National ID", p.nid),
+    info("pin", "Training Site", p.trainingSite),
+    info("grid", "PC Training", p.pcTraining),
+    info("calendar", "P Date", p.pDate ? fmtDate(p.pDate) : ""),
+    info("chart", "Number of Training Days", p.trainingDays),
+    info("user", "Trainer", p.trainer),
+    info("calendar", "Days in the Hub", hub ? String(hub.daysAttended) : ""),
+    hub ? info("mail", "Email", hub.email) : null,
+    hub ? info("phone", "Phone", hub.phone) : null));
+
+  if (d.masterRows.length > 1) {
+    sections.push(h("div", {class: "scope-note", style: "margin-bottom:18px"}, icon("info", 16),
+      h("span", {text: "This person is in " + d.masterRows.length + " rows (" + d.masterRows.map(r => shiftLabel(r.shift)).join(", ") + "). The latest Join Date wins and older rows fill any blanks."})));
+  }
+
+  // Edit + progress (only people who signed up in the Hub)
+  if (hub) {
+    const trainer = h("select", {}, h("option", {value: ""}, "Not assigned"),
+      ...d.members.map(m => h("option", {value: m.name, selected: m.name === hub.trainer}, m.name + (m.shift ? " (" + shiftLabel(m.shift) + ")" : ""))));
+
+    if (hub.trainer && !d.members.some(m => m.name === hub.trainer)) {
+      trainer.append(h("option", {value: hub.trainer, selected: true}, hub.trainer));
+    }
+
+    const pc = h("input", {value: hub.pcTraining, placeholder: "PC number"});
+    const stateSel = h("select", {}, h("option", {value: ""}, "In training"),
+      ...d.stateOptions.map(v => h("option", {value: v, selected: v === hub.state}, v)));
+    const assessment = h("textarea", {value: hub.finalAssessment});
+    const feedback = h("textarea", {value: hub.trainerFeedback});
+    const gaps = h("textarea", {value: hub.knowledgeGaps});
+
+    const field = (label, control, hint) =>
+      h("div", {class: "field"}, h("label", {text: label}), control, hint ? h("div", {class: "hint", text: hint}) : null);
+
+    const save = h("button", {class: "btn", type: "button"}, "Save changes");
+
+    const doSave = async (extra, button) => {
+      setLoading(button, true);
+
+      try {
+        const result = await api({action: "managerUpdate", ...adminAuth(), nationalId: p.nid, ...extra});
+
+        if (!result.success) throw new Error(result.message);
+
+        toast("Saved.");
+        loadPeople();
+        await refreshPersonDrawer(holder, p);
+
+      } catch (error) {
+        toast("Couldn't save. " + error.message, "error");
+        setLoading(button, false, "Save changes");
+      }
+    };
+
+    save.addEventListener("click", () => doSave({
+      trainer: trainer.value, pcTraining: pc.value, state: stateSel.value,
+      finalAssessment: assessment.value, trainerFeedback: feedback.value, knowledgeGaps: gaps.value
+    }, save));
+
+    sections.push(h("h3", {class: "drawer-h", text: "Update"}));
+
+    if (!hub.trainer) {
+      const take = h("button", {class: "btn lane", type: "button"}, icon("user", 16), "Assign to me");
+
+      take.addEventListener("click", () => doSave({trainer: admin.name}, take));
+      sections.push(h("div", {style: "margin-bottom:16px"}, take));
+    }
+
+    sections.push(
+      h("div", {class: "form-2"}, field("Trainer", trainer), field("PC Training", pc)),
+      field("State", stateSel, "Choosing P fills the P Date and the number of training days."),
+      field("Final assessment", assessment),
+      field("Trainer feedback", feedback, "The trainee sees this on their profile."),
+      field("Knowledge gaps", gaps, "The trainee sees this on their profile."),
+      save);
+
+    // Progress
+    sections.push(h("h3", {class: "drawer-h", text: "Progress, " + hub.progress.percentage + "%"}));
+
+    const progressBox = h("div", {class: "dprog"});
+
+    const drawProgress = progress => {
+      progressBox.replaceChildren(...progress.stages.map(stage => {
+        const mods = progress.modules.filter(m => m.stage === stage.id);
+
+        return h("div", {class: "dstage"},
+          h("div", {class: "dstage-head"},
+            h("b", {text: stage.title}),
+            h("span", {class: "muted", text: stage.completed + "/" + stage.total})),
+          h("div", {class: "bar"}, h("i", {style: "--w:" + stage.percentage + "%"})),
+          ...mods.map(m => {
+            const done = m.status === "Completed";
+            const check = h("button", {class: "check" + (done ? " done" : ""), type: "button", "aria-pressed": String(done),
+              "aria-label": (done ? "Mark as not done: " : "Mark as done: ") + m.name});
+
+            check.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+            check.addEventListener("click", async () => {
+              const next = done ? "Not Started" : "Completed";
+
+              check.disabled = true;
+
+              try {
+                const result = await api({action: "managerProgress", ...adminAuth(), nationalId: p.nid, moduleId: m.id, status: next});
+
+                if (!result.success) throw new Error(result.message);
+
+                hub.progress = result.progress;
+                drawProgress(result.progress);
+                loadPeople();
+
+              } catch (error) {
+                check.disabled = false;
+                toast("Couldn't update. " + error.message, "error");
+              }
+            });
+
+            return h("div", {class: "step" + (done ? " done" : "")}, check, h("div", {class: "step-name", text: m.name}));
+          }));
+      }));
+    };
+
+    drawProgress(hub.progress);
+    sections.push(progressBox);
+
+  } else {
+    sections.push(h("div", {class: "panel", style: "margin-bottom:20px"},
+      h("h2", {text: "Not signed up yet"}),
+      h("p", {class: "muted", text: "This person is in the Master sheet only. Progress, PC Training and State can be edited here once they open the Hub and create their profile. Notes work now."})));
+  }
+
+  // Notes
+  sections.push(h("h3", {class: "drawer-h", text: "Notes"}));
+
+  const noteBox = h("textarea", {placeholder: "Write a note for the team", "aria-label": "New note"});
+  const addNote = h("button", {class: "btn", type: "button"}, "Add note");
+  const noteList = h("div", {class: "notes"});
+
+  const drawNotes = notes => {
+    noteList.replaceChildren(...(notes.length
+      ? notes.map(n => h("div", {class: "note"},
+          h("div", {class: "note-top"}, h("b", {text: n.author}), h("span", {class: "muted", text: n.role + " · " + n.time})),
+          h("p", {text: n.text})))
+      : [h("p", {class: "muted", text: "No notes yet. Only the team sees them."})]));
+  };
+
+  drawNotes(d.notes);
+
+  addNote.addEventListener("click", async () => {
+    if (!noteBox.value.trim()) { toast("Write a note first.", "error"); return; }
+
+    setLoading(addNote, true);
 
     try {
-      const result = await api({
-        action: "managerUpdate", ...adminAuth(),
-        nationalId: t.nationalId,
-        trainer: trainer.value,
-        finalStatus: status.value,
-        finalAssessment: assessment.value,
-        trainerFeedback: feedback.value,
-        knowledgeGaps: gaps.value
-      });
+      const result = await api({action: "noteAdd", ...adminAuth(), nationalId: p.nid, note: noteBox.value});
 
       if (!result.success) throw new Error(result.message);
 
-      Object.assign(t, {
-        trainer: trainer.value.trim(),
-        finalStatus: status.value,
-        finalAssessment: assessment.value.trim(),
-        trainerFeedback: feedback.value.trim(),
-        knowledgeGaps: gaps.value.trim()
-      });
-
-      toast("Changes saved.");
-      closeDrawer();
-
-      if (admin.tab === "trainees") renderAdminPanel();
-      else if (admin.tab === "overview") renderAdminPanel();
+      noteBox.value = "";
+      drawNotes(result.notes);
+      toast("Note added.");
+      loadPeople();
 
     } catch (error) {
-      toast("Couldn't save. " + error.message, "error");
+      toast(error.message, "error");
     } finally {
-      setLoading(save, false, "Save changes");
+      setLoading(addNote, false, "Add note");
     }
   });
 
-  openDrawer(h("div", {},
-    h("div", {class: "drawer-head"},
-      avatar(t.name, 48),
-      h("h2", {text: t.name}),
-      h("button", {class: "icon-btn", style: "border-color:var(--line);color:var(--ink)", type: "button", "aria-label": "Close", onclick: () => closeDrawer()}, icon("x", 18))
-    ),
-    h("div", {class: "info-grid"},
-      info("pin", "Site", t.site),
-      info("calendar", "Shift", shiftLabel(t.shift)),
-      info("calendar", "Joined", fmtDate(t.joiningDate)),
-      info("mail", "Email", t.email),
-      info("phone", "Phone", t.phone),
-      info("user", "National ID", t.nationalId),
-      info("calendar", "Days attended", String(t.daysAttended))
-    ),
-    h("h2", {style: "font-size:17px;margin-bottom:12px", text: "Progress, " + t.percentage + "% (" + t.completed + "/" + t.total + ")"}),
-    h("div", {class: "bars", style: "margin-bottom:26px"}, (t.stages || []).map(stage =>
-      h("div", {class: "bar-row"},
-        h("span", {text: tagText(stage.tag)}),
-        h("div", {class: "bar"}, h("i", {style: "--w:" + stage.percentage + "%"})),
-        h("b", {text: stage.percentage + "%"})))),
-    h("div", {class: "form-2"}, field("Trainer", trainer), field("Final status", status)),
-    field("Final assessment", assessment),
-    field("Trainer feedback", feedback, "The trainee sees this on their profile."),
-    field("Knowledge gaps", gaps, "The trainee sees this on their profile."),
-    save
-  ));
+  sections.push(h("div", {class: "field"}, noteBox), h("div", {style: "margin-bottom:16px"}, addNote), noteList);
+
+  // Master rows
+  if (d.masterRows.length) {
+    sections.push(h("h3", {class: "drawer-h", text: "Master sheet rows"}));
+
+    d.masterRows.forEach(r => {
+      sections.push(h("details", {class: "mrow"},
+        h("summary", {}, shiftLabel(r.shift) + (r.joinDate ? " · joined " + fmtDate(r.joinDate) : "")),
+        h("div", {class: "mrow-grid"}, Object.keys(r.cells).filter(k => r.cells[k]).map(k =>
+          h("div", {class: "info"}, h("small", {text: k}), h("b", {text: r.cells[k]}))))));
+    });
+  }
+
+  holder.replaceChildren(...sections.filter(Boolean));
 }
 
 /* ---------- Users (Admin only) ---------- */
