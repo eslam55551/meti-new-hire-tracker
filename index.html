@@ -406,6 +406,29 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .date-nav {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
 .date-nav input {color-scheme:dark}
 [data-theme="light"] .date-nav input {color-scheme:light}
+.att-top {display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.att-h {margin:0 0 4px;font-size:22px}
+.att-shift {margin-bottom:18px;padding-bottom:8px}
+.att-shead {display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.att-shead h3 {margin:0;font-size:19px}
+.att-counts {display:flex;align-items:baseline;gap:10px}
+.att-n {font:700 28px var(--font-d);letter-spacing:-.02em}
+.att-wrap {max-height:820px;overflow:auto}
+.att-tbl {width:auto;min-width:100%}
+.att-tbl th.dcol,.att-tbl td.dcol {text-align:center;padding:10px 6px;min-width:58px}
+.att-tbl td.dcol.tot {font-weight:700;min-width:72px}
+.att-tbl .sticky {position:sticky;left:0;z-index:2;background:var(--surface);min-width:220px;box-shadow:1px 0 0 var(--line)}
+.att-tbl thead th {position:sticky;top:0;z-index:3;background:var(--surface)}
+.att-tbl thead th.sticky {z-index:4}
+.att-tbl tbody tr:hover td.sticky {background:var(--surface-2)}
+.att-tbl tr.grp td {background:var(--surface-2);font-weight:700;font-size:13px;color:var(--muted);padding:8px 12px}
+.who-t {display:flex;flex-direction:column;line-height:1.25}
+.who-s {font-weight:500;font-size:12.5px;color:var(--muted)}
+.mk {display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;vertical-align:middle}
+.mk.yes {background:var(--ok-soft);color:var(--ok)}
+.mk.no {background:var(--bad-soft);color:var(--bad)}
+.mk.off {width:8px;height:8px;background:var(--line-2);opacity:.7}
+.mk.none {width:8px;height:8px}
 .att-summary {display:flex;align-items:center;gap:22px;margin-bottom:18px}
 .att-summary .big {font:700 38px var(--font-d);line-height:1;letter-spacing:-.03em}
 .scope-note {display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
@@ -2042,25 +2065,64 @@ function fillSelect(select, firstLabel, values, current) {
 /* ---------- Attendance ---------- */
 
 function attendancePanel() {
-  const input = h("input", {type: "date", value: admin.date, "aria-label": "Attendance date"});
-
-  const go = date => {
-    admin.date = date || todayCairo();
-    input.value = admin.date;
-    loadAttendance();
-  };
-
-  input.addEventListener("change", () => go(input.value));
-
-  return h("div", {class: "panel"},
-    h("div", {class: "date-nav"},
-      h("button", {class: "btn ghost sm", type: "button", "aria-label": "Previous day", onclick: () => go(shiftDate(admin.date, -1))}, icon("left", 16)),
-      input,
-      h("button", {class: "btn ghost sm", type: "button", "aria-label": "Next day", onclick: () => go(shiftDate(admin.date, 1))}, icon("right", 16)),
-      h("button", {class: "btn ghost sm", type: "button", onclick: () => go(todayCairo())}, "Today")
-    ),
+  return h("div", {},
+    h("div", {class: "att-top"},
+      h("div", {},
+        h("h2", {class: "att-h", text: "Attendance"}),
+        h("div", {class: "muted", style: "font-size:14px", text: "One mark per training day. Day 1 is the Join Date. A person stops being counted when the state becomes P, Dropout or Failed."})),
+      h("button", {class: "btn ghost sm", type: "button", onclick: () => loadAttendance()}, icon("refresh", 16), "Refresh")),
     h("div", {id: "att-body"})
   );
+}
+
+function attMark(ch, label) {
+  if (ch === "1") return h("span", {class: "mk yes", "aria-label": label + ": attended", title: label + ": attended"}, icon("check", 13));
+  if (ch === "0") return h("span", {class: "mk no", "aria-label": label + ": not attended", title: label + ": not attended"}, icon("x", 13));
+  if (ch === "-") return h("span", {class: "mk off", "aria-label": label + ": day off", title: label + ": day off"});
+  return h("span", {class: "mk none"});
+}
+
+function attShiftBlock(sh, split) {
+  const cols = Math.max(sh.maxDay, 1);
+  const head = h("tr", {},
+    h("th", {class: "sticky", text: "Trainee"}),
+    ...Array.from({length: cols}, (_, i) => h("th", {class: "dcol", text: "Day " + (i + 1)})),
+    h("th", {class: "dcol", text: "Total"}));
+
+  const rows = [];
+  let lastMine = null;
+
+  sh.people.forEach((p, i) => {
+    if (split && p.mine !== lastMine) {
+      lastMine = p.mine;
+      rows.push(h("tr", {class: "grp"}, h("td", {colspan: cols + 2},
+        p.mine ? "Your trainees" : "Rest of the shift")));
+    }
+
+    const tr = h("tr", {class: "click", style: "--i:" + Math.min(i, 12), tabindex: "0"},
+      h("td", {class: "sticky"},
+        h("span", {class: "who-cell"}, avatar(p.name, 30),
+          h("span", {class: "who-t"},
+            h("span", {text: p.name}),
+            h("span", {class: "who-s", text: [p.trainer || "No trainer", p.site].filter(Boolean).join(" · ")})))),
+      ...Array.from({length: cols}, (_, k) => h("td", {class: "dcol"},
+        k < p.marks.length ? attMark(p.marks[k], "Day " + (k + 1) + " · " + fmtDate(shiftDate(p.join, k))) : null)),
+      h("td", {class: "dcol tot", text: p.attended + " / " + p.counted}));
+
+    tr.addEventListener("click", () => openPersonDrawer({nid: p.nid, name: p.name, shift: sh.shift, trainer: p.trainer, state: p.state}));
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") tr.click(); });
+    rows.push(tr);
+  });
+
+  return h("section", {class: "panel att-shift"},
+    h("div", {class: "att-shead"},
+      h("h3", {text: shiftLabel(sh.shift)}),
+      h("div", {class: "att-counts"},
+        h("span", {class: "att-n", text: sh.presentToday + " / " + sh.active}),
+        h("span", {class: "muted", text: "attended today"}))),
+    sh.people.length
+      ? h("div", {class: "table-wrap att-wrap"}, h("table", {class: "tbl att-tbl"}, h("thead", {}, head), h("tbody", {}, rows)))
+      : emptyState("Nobody in training", "No active trainees in this shift."));
 }
 
 async function loadAttendance() {
@@ -2073,49 +2135,13 @@ async function loadAttendance() {
   const token = ++admin.attSeq;
 
   try {
-    const result = await api({action: "managerAttendance", ...adminAuth(), date: admin.date});
+    const result = await api({action: "managerAttendance", ...adminAuth()});
 
     if (token !== admin.attSeq || !$("att-body")) return;
 
     if (!result.success) throw new Error(result.message);
 
-    const total = result.present.length + result.absent.length;
-    const pct = total ? Math.round(result.present.length / total * 100) : 0;
-    const out = [];
-
-    out.push(h("div", {class: "att-summary"},
-      h("div", {class: "big", text: result.present.length + " / " + total}),
-      h("div", {},
-        h("b", {text: fmtDate(result.date)}),
-        h("div", {class: "bar", style: "width:220px;margin-top:8px"}, h("i", {style: "--w:" + pct + "%"})),
-        h("div", {class: "muted", style: "font-size:14px;margin-top:4px", text: pct + "% attendance"})
-      )
-    ));
-
-    if (result.present.length) {
-      out.push(h("div", {class: "table-wrap"},
-        h("table", {class: "tbl"},
-          h("thead", {}, h("tr", {}, ["Name", "Site"].map(t => h("th", {text: t})))),
-          h("tbody", {}, result.present.map((p, i) =>
-            h("tr", {style: "--i:" + i},
-              h("td", {}, h("span", {class: "who-cell"}, avatar(p.name, 30), p.name)),
-              h("td", {text: p.site || "-"})
-            )))
-        )
-      ));
-    } else {
-      out.push(emptyState("Nobody opened their profile", "No attendance was recorded on this date."));
-    }
-
-    if (result.absent.length) {
-      out.push(
-        h("h2", {style: "font-size:17px;margin:24px 0 12px", text: "Not present (" + result.absent.length + ")"}),
-        h("div", {class: "chips"}, result.absent.map(a =>
-          h("span", {class: "chip-s"}, avatar(a.name, 26), a.name + (a.site ? " (" + a.site + ")" : ""))))
-      );
-    }
-
-    body.replaceChildren(...out);
+    body.replaceChildren(...result.shifts.map(sh => attShiftBlock(sh, result.canSplit)));
 
   } catch (error) {
     if ($("att-body")) $("att-body").replaceChildren(emptyState("Couldn't load attendance", error.message));
