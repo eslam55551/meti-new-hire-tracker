@@ -15,11 +15,11 @@
 @property --l {syntax:"<length>";inherits:true;initial-value:18px}
 
 :root {
-  --bg:#08122a; --surface:#0e1d3d; --surface-2:#14264b; --hero:#1a3260; --topbar:#0c1a3a;
+  --bg:#060d20; --surface:#0d1932; --surface-2:#13234a; --hero:#17306a; --topbar:rgba(7,14,34,.78);
   --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.17); --grid:rgba(120,160,220,.05);
   --ink:#e9eef6; --muted:#98a4b3;
-  --accent:#3a8bb8; --accent-ink:#ffffff; --accent-soft:rgba(69,144,184,.16);
-  --accent-text:#7cc0e6; --accent-hi:#7cc0e6; --focus:#7cc0e6;
+  --accent:#2f93d6; --accent-ink:#ffffff; --accent-soft:rgba(47,147,214,.17);
+  --accent-text:#74c3f2; --accent-hi:#74c3f2; --focus:#74c3f2;
   --amber:#c9d3dd; --amber-ink:#0c1a3a;
   --ok:#4ade9a; --ok-soft:rgba(74,222,154,.13);
   --bad:#ff7a70; --bad-soft:rgba(255,122,112,.13);
@@ -30,11 +30,11 @@
   --font-b:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;
 }
 [data-theme="light"] {
-  --bg:#edf1f6; --surface:#ffffff; --surface-2:#f3f6fa; --hero:#1a3260; --topbar:#1a3260;
+  --bg:#eef2f8; --surface:#ffffff; --surface-2:#f4f7fb; --hero:#17306a; --topbar:rgba(18,38,84,.94);
   --line:rgba(26,50,96,.11); --line-2:rgba(26,50,96,.22); --grid:rgba(26,50,96,.05);
   --ink:#14223f; --muted:#5a6678;
-  --accent:#2f7aa3; --accent-ink:#ffffff; --accent-soft:rgba(47,122,163,.1);
-  --accent-text:#1f6690; --focus:#2f7aa3;
+  --accent:#1f7fc0; --accent-ink:#ffffff; --accent-soft:rgba(31,127,192,.1);
+  --accent-text:#16669a; --focus:#1f7fc0;
   --amber:#1a3260; --amber-ink:#ffffff;
   --ok:#14804a; --ok-soft:#e1f3e9; --bad:#c2453d; --bad-soft:#fbe9e7;
   --warn-soft:#e6ebf1; --warn-ink:#3c4a60;
@@ -50,9 +50,19 @@ body {
 body::before {
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
+    radial-gradient(900px 520px at 8% -8%,rgba(47,147,214,.20),transparent 60%),
+    radial-gradient(800px 560px at 100% 8%,rgba(60,90,220,.16),transparent 60%),
+    radial-gradient(700px 500px at 50% 112%,rgba(47,147,214,.10),transparent 60%),
     linear-gradient(var(--grid) 1px,transparent 1px) 0 0/56px 56px,
     linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/56px 56px;
-  -webkit-mask-image:linear-gradient(#000,transparent 75%);mask-image:linear-gradient(#000,transparent 75%);
+  -webkit-mask-image:none;mask-image:none;
+}
+[data-theme="light"] body::before {
+  background:
+    radial-gradient(900px 520px at 8% -8%,rgba(47,147,214,.16),transparent 60%),
+    radial-gradient(800px 560px at 100% 6%,rgba(60,90,220,.10),transparent 60%),
+    linear-gradient(var(--grid) 1px,transparent 1px) 0 0/56px 56px,
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/56px 56px;
 }
 h1,h2,h3 {font-family:var(--font-d);margin:0;letter-spacing:-.02em;line-height:1.1;font-weight:700}
 p {margin:0}
@@ -69,19 +79,8 @@ button {cursor:pointer}
   position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;
   padding:0 28px;height:64px;
   background:var(--topbar);color:#fff;
-}
-.top::after {
-  content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;pointer-events:none;
-  background:
-    linear-gradient(#1a3260,#1a3260) left/32.6% 100% no-repeat,
-    linear-gradient(#4590b8,#4590b8) center/32.6% 100% no-repeat,
-    linear-gradient(#969fa7,#969fa7) right/32.6% 100% no-repeat;
-}
-[data-theme="dark"] .top::after {
-  background:
-    linear-gradient(#2a4a85,#2a4a85) left/32.6% 100% no-repeat,
-    linear-gradient(#4590b8,#4590b8) center/32.6% 100% no-repeat,
-    linear-gradient(#969fa7,#969fa7) right/32.6% 100% no-repeat;
+  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
+  border-bottom:1px solid rgba(255,255,255,.08);
 }
 .brand {display:flex;align-items:center;gap:14px;color:#fff;text-decoration:none;margin-right:10px}
 .logo {height:38px;width:auto;display:block;transition:transform .3s var(--ease)}
@@ -189,24 +188,37 @@ main {max-width:1160px;margin:0 auto;padding:28px 28px 80px}
 @keyframes spin {to{transform:rotate(360deg)}}
 
 /* ---------- Sign in ---------- */
+body {overflow-x:clip}
 .auth {
-  display:grid;grid-template-columns:1.15fr 1fr;min-height:calc(100vh - 64px - 108px);
-  border-radius:24px;overflow:hidden;border:1px solid var(--line);background:var(--surface);
+  position:relative;isolation:isolate;overflow:hidden;color:#fff;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);align-items:center;gap:56px;
+  margin:-28px calc(50% - 50vw) -80px;padding:48px max(28px,calc(50vw - 580px));
+  min-height:calc(100vh - 64px);background:#050b1c;
 }
-.scene {position:relative;background:#08122a;min-height:440px;overflow:hidden}
+.scene {position:absolute;inset:0;z-index:-1;overflow:hidden}
 #scene-canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
 .scene::after {content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,#08122a 0%,transparent 38%,transparent 70%,#08122a 100%)}
-.scene-copy {position:absolute;left:38px;top:36px;right:38px;color:#fff;max-width:440px;z-index:2}
-.scene-copy h2 {font-size:38px;margin-bottom:12px;color:#fff}
-.scene-copy p {color:#a3b7c4;font-size:16px;max-width:380px}
-.scene-readout {
-  position:absolute;left:38px;bottom:32px;z-index:2;display:flex;gap:26px;color:#a3b7c4;font-size:13px
+  background:
+    linear-gradient(90deg,rgba(5,11,28,.72) 0%,rgba(5,11,28,.25) 40%,transparent 60%),
+    linear-gradient(180deg,#050b1c 0%,transparent 18%,transparent 78%,#050b1c 100%)}
+.auth-copy {max-width:520px}
+.auth-copy h2 {font-size:clamp(38px,5vw,60px);line-height:1.02;letter-spacing:-.035em;margin-bottom:18px;color:#fff}
+.auth-copy p {color:#a9bccb;font-size:18px;max-width:420px}
+.route {list-style:none;margin:44px 0 0;padding:0 0 0 22px;position:relative;display:grid;gap:18px}
+.route::before {content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:linear-gradient(#74c3f2,rgba(116,195,242,.12));border-radius:2px}
+.route li {position:relative;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.route li::before {content:"";position:absolute;left:-22px;top:6px;width:12px;height:12px;border-radius:50%;background:#050b1c;border:2px solid #74c3f2}
+.route li:first-child::before {background:#74c3f2;box-shadow:0 0 0 5px rgba(116,195,242,.18)}
+.route b {font:700 16px var(--font-d);color:#fff}
+.route span {color:#8fa4b6;font-size:14px}
+.auth-panel {
+  padding:36px 34px;display:flex;flex-direction:column;justify-content:center;
+  background:rgba(13,25,50,.74);border:1px solid rgba(255,255,255,.14);border-radius:22px;color:var(--ink);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.45)
 }
-.scene-readout b {display:block;font:700 22px var(--font-d);color:#fff;letter-spacing:-.01em}
-.auth-panel {padding:52px 48px;display:flex;flex-direction:column;justify-content:center}
-.auth-panel h1 {font-size:32px;margin-bottom:10px}
-.auth-panel > p {color:var(--muted);margin-bottom:28px;max-width:420px}
+[data-theme="light"] .auth-panel {background:rgba(255,255,255,.93);border-color:rgba(255,255,255,.6)}
+.auth-panel h1 {font-size:28px;margin-bottom:10px}
+.auth-panel > p {color:var(--muted);margin-bottom:24px}
 
 /* ---------- Trainee hero ---------- */
 .hero {
@@ -545,17 +557,33 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .note p {white-space:pre-wrap;word-break:break-word}
 @media (max-width:640px) {.stack-row {grid-template-columns:64px 1fr 44px}}
 
+
+.ask-box {margin-bottom:22px;border-color:var(--accent)}
+.ask-box textarea {margin-top:4px}
+.ask-panel {border-color:var(--accent)}
+.ask-panel h2 {display:flex;align-items:center;gap:8px}
+.asks {display:grid;gap:8px}
+.ask-row {display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;color:var(--ink);flex-wrap:wrap;transition:border-color .2s}
+.ask-row:hover {border-color:var(--line-2)}
+.ask-name {font-weight:600}
+
+
+.busy {pointer-events:auto}
+.btn:active:not(:disabled),.toggle:active,.presets button:active {transform:scale(.97)}
+.step {transition:background .15s}
+.check {transition:background .15s,border-color .15s,transform .12s}
+.check:active {transform:scale(.9)}
+
 /* ---------- Responsive ---------- */
 @media (max-width:900px) {
   main {padding:20px 16px 60px}
   .top {padding:0 14px;gap:10px}
   .who span {display:none}
-  .auth {grid-template-columns:1fr}
-  .scene {min-height:320px}
-  .scene-copy {left:22px;top:22px;right:22px}
-  .scene-copy h2 {font-size:28px}
-  .scene-copy p,.scene-readout {display:none}
-  .auth-panel {padding:30px 22px}
+  .auth {grid-template-columns:1fr;gap:28px;padding:36px 16px 48px;align-items:start;margin-top:-20px;margin-bottom:-60px}
+  .auth-copy h2 {font-size:34px}
+  .auth-copy p {font-size:16px}
+  .route {display:none}
+  .auth-panel {padding:26px 20px}
   .row-2,.row-2.even {grid-template-columns:1fr}
   .hero {padding:26px 20px 32px}
   .hero h1 {font-size:30px}
@@ -618,13 +646,17 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
 
   <div class="scene">
     <canvas id="scene-canvas" role="img" aria-label="A live point-cloud view of a road with cars being labeled"></canvas>
-    <div class="scene-copy">
-      <h2>You'll label real driving footage.</h2>
-      <p>This hub guides you one step at a time, from your first day to your last practice task.</p>
-    </div>
-    <div class="scene-readout" aria-hidden="true">
-      <div><b>3</b>sites</div><div><b>4</b>stages</div><div><b>1</b>route</div>
-    </div>
+  </div>
+
+  <div class="auth-copy">
+    <h2>You'll label real driving footage.</h2>
+    <p>This hub guides you one step at a time, from your first day to your last practice task.</p>
+    <ol class="route" aria-label="Your training route">
+      <li><b>Day 1</b><span>Welcome and setup</span></li>
+      <li><b>Phase One</b><span>Learn the basics</span></li>
+      <li><b>Phase Two</b><span>Practice</span></li>
+      <li><b>Phase Three</b><span>Go live</span></li>
+    </ol>
   </div>
 
   <div class="auth-panel">
@@ -716,18 +748,6 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
   <h2 class="section-title">Your route</h2>
   <div id="journey"></div>
 
-  <div class="row-2 even">
-    <div class="panel">
-      <h2>Trainer feedback</h2>
-      <p class="panel-sub">Written by your trainer after reviewing your work.</p>
-      <p id="feedback"></p>
-    </div>
-    <div class="panel">
-      <h2>Knowledge gaps</h2>
-      <p class="panel-sub">Topics to practice before your next review.</p>
-      <p id="gaps"></p>
-    </div>
-  </div>
 </section>
 
 <!-- ============ ADMIN ============ -->
@@ -1190,13 +1210,13 @@ function busyBar(delta) {
   document.getElementById("topbar").classList.toggle("on", pending > 0);
 }
 
-async function api(payload) {
-  busyBar(1);
+async function api(payload, quiet) {
+  if (!quiet) busyBar(1);
 
   try {
     return await apiCall(payload);
   } finally {
-    busyBar(-1);
+    if (!quiet) busyBar(-1);
   }
 }
 
@@ -1473,7 +1493,7 @@ function renderTrainee() {
 
   if (attendance.checkedInToday) {
     checkin.append(
-      h("b", {}, h("span", {class: "live-dot"}), "Checked in at " + (attendance.firstSeen || "").slice(0, 5)),
+      h("b", {}, h("span", {class: "live-dot"}), "Checked in today"),
       h("span", {text: "Also record your attendance in METI Portal."})
     );
   }
@@ -1483,8 +1503,6 @@ function renderTrainee() {
   $("hn-days").dataset.v = 0;
   countTo($("hn-days"), attendance.daysAttended);
 
-  $("feedback").textContent = trainee.trainerFeedback || "No feedback yet. It will show up here after your trainer reviews your work.";
-  $("gaps").textContent = trainee.knowledgeGaps || "Nothing listed yet.";
 
   $("hn-pct").dataset.v = 0;
   $("hn-steps").dataset.v = 0;
@@ -1948,6 +1966,8 @@ function logoutAdmin() {
 
   ov.data = null;
   team.data = null;
+  ov.animated = false;
+  team.animated = false;
   Object.assign(ov, {shift: "", preset: "all", from: "", to: "", state: "", site: ""});
   Object.assign(team, {scope: "", shift: "", trainer: "", state: "", q: "", page: 1});
 
@@ -1995,8 +2015,19 @@ function renderAdminPanel() {
   panel.classList.add("view", "enter");
 
   if (admin.tab === "attendance") loadAttendance();
-  if (admin.tab === "overview") loadOverview();
-  if (admin.tab === "people") loadTeam();
+  if (admin.tab === "overview") {
+    if (ov.data) {
+      renderOverview(ov.data);
+      if (Date.now() - ov.at > 20000) loadOverview(false, true);
+    } else loadOverview();
+  }
+
+  if (admin.tab === "people") {
+    if (team.data) {
+      renderTeam(team.data);
+      if (Date.now() - team.at > 20000) loadTeam(true);
+    } else loadTeam();
+  }
   if (admin.tab === "admins") renderUserRows();
 }
 
@@ -2104,37 +2135,58 @@ function overviewPanel() {
   );
 }
 
-async function loadOverview(refresh) {
+function ovRequest(refresh) {
+  const [from, to] = ovRange();
+
+  return {
+    action: "overview", ...adminAuth(),
+    shift: ov.shift, from, to, state: ov.state, site: ov.site, refresh: refresh === true
+  };
+}
+
+/* Quietly loads the other tab's data so switching tabs is instant. */
+function prefetchOverview() {
+  if (ov.data || ov.pre || admin.tab === "overview") return;
+
+  ov.pre = true;
+
+  api(ovRequest(false), true)
+    .then(r => { if (r.success && !ov.data) { ov.data = r; ov.at = Date.now(); } })
+    .catch(() => {})
+    .finally(() => { ov.pre = false; });
+}
+
+async function loadOverview(refresh, silent) {
   const body = $("ov-body");
 
   if (!body) return;
 
   const token = ++ov.seq;
-  const [from, to] = ovRange();
 
   if (!ov.data) {
     body.replaceChildren(h("div", {class: "nums"}, [1, 2, 3, 4].map(() => h("div", {class: "panel"}, h("div", {class: "skel"}), h("div", {class: "skel"})))),
       h("div", {class: "panel"}, h("div", {class: "skel"}), h("div", {class: "skel"}), h("div", {class: "skel"})));
-  } else {
+  } else if (!silent) {
     body.classList.add("busy");
   }
 
   try {
-    const result = await api({
-      action: "overview", ...adminAuth(),
-      shift: ov.shift, from, to, state: ov.state, site: ov.site, refresh: refresh === true
-    });
+    const result = await api(ovRequest(refresh), silent === true);
 
     if (token !== ov.seq || !$("ov-body")) return;
 
     if (!result.success) throw new Error(result.message);
 
     ov.data = result;
+    ov.at = Date.now();
     renderOverview(result);
+    prefetchTeam();
 
     if (refresh === true) toast("Data refreshed.");
 
   } catch (error) {
+    if (silent && ov.data) return;
+
     if ($("ov-body")) {
       $("ov-body").classList.remove("busy");
       $("ov-body").replaceChildren(h("div", {class: "panel"}, emptyState("Couldn't load the overview", error.message)));
@@ -2187,9 +2239,9 @@ function renderOverview(d) {
 
   // KPI cards
   const kpi = (label, value, ic, sub, suffix) => {
-    const n = h("div", {class: "n", text: "0"});
+    const n = h("div", {class: "n", text: ov.animated ? value + (suffix || "") : "0"});
 
-    requestAnimationFrame(() => countTo(n, value, suffix || "", 700));
+    if (!ov.animated) requestAnimationFrame(() => countTo(n, value, suffix || "", 700));
 
     return h("div", {class: "panel num"}, h("div", {class: "l"}, icon(ic, 17), label), n, sub ? h("div", {class: "s", text: sub}) : null);
   };
@@ -2202,6 +2254,8 @@ function renderOverview(d) {
       ? h("div", {class: "panel num"}, h("div", {class: "l"}, icon("calendar", 17), "Avg training days"), h("div", {class: "n", text: "-"}), h("div", {class: "s", text: "No P with days yet"}))
       : kpi("Avg training days", d.avgDays, "calendar", "Join Date to P")
   ));
+
+  ov.animated = true;
 
   if (!d.total) {
     out.push(h("div", {class: "panel"}, emptyState("Nothing matches", "Try another period, shift, state or site.")));
@@ -2476,14 +2530,11 @@ async function loadAttendance() {
     if (result.present.length) {
       out.push(h("div", {class: "table-wrap"},
         h("table", {class: "tbl"},
-          h("thead", {}, h("tr", {}, ["Name", "Site", "First opened", "Last opened", "Visits"].map(t => h("th", {text: t})))),
+          h("thead", {}, h("tr", {}, ["Name", "Site"].map(t => h("th", {text: t})))),
           h("tbody", {}, result.present.map((p, i) =>
             h("tr", {style: "--i:" + i},
               h("td", {}, h("span", {class: "who-cell"}, avatar(p.name, 30), p.name)),
-              h("td", {text: p.site || "-"}),
-              h("td", {text: (p.firstSeen || "").slice(0, 5)}),
-              h("td", {text: (p.lastSeen || "").slice(0, 5)}),
-              h("td", {text: p.opens})
+              h("td", {text: p.site || "-"})
             )))
         )
       ));
@@ -2540,7 +2591,27 @@ function teamPanel() {
     h("div", {id: "tm-body", class: "stack"}));
 }
 
-async function loadTeam() {
+function teamRequest() {
+  return {
+    action: "people", ...adminAuth(),
+    scope: team.scope || (isMember() ? "mine" : "all"),
+    shift: team.shift, trainer: team.trainer, state: team.state, q: team.q,
+    page: team.page, pageSize: 30
+  };
+}
+
+function prefetchTeam() {
+  if (team.data || team.pre || admin.tab === "people") return;
+
+  team.pre = true;
+
+  api(teamRequest(), true)
+    .then(r => { if (r.success && !team.data) { team.data = r; team.at = Date.now(); } })
+    .catch(() => {})
+    .finally(() => { team.pre = false; });
+}
+
+async function loadTeam(silent) {
   const body = $("tm-body");
 
   if (!body) return;
@@ -2549,26 +2620,25 @@ async function loadTeam() {
 
   if (!team.data) {
     body.replaceChildren(h("div", {class: "panel"}, h("div", {class: "skel"}), h("div", {class: "skel"}), h("div", {class: "skel"})));
-  } else {
+  } else if (!silent) {
     body.classList.add("busy");
   }
 
   try {
-    const result = await api({
-      action: "people", ...adminAuth(),
-      scope: team.scope || (isMember() ? "mine" : "all"),
-      shift: team.shift, trainer: team.trainer, state: team.state, q: team.q,
-      page: team.page, pageSize: 30
-    });
+    const result = await api(teamRequest(), silent === true);
 
     if (token !== team.seq || !$("tm-body")) return;
 
     if (!result.success) throw new Error(result.message);
 
     team.data = result;
+    team.at = Date.now();
     renderTeam(result);
+    prefetchOverview();
 
   } catch (error) {
+    if (silent && team.data) return;
+
     if ($("tm-body")) {
       $("tm-body").classList.remove("busy");
       $("tm-body").replaceChildren(h("div", {class: "panel"}, emptyState("Couldn't load people", error.message)));
@@ -2605,9 +2675,9 @@ function renderTeam(d) {
   const s = d.summary;
 
   const kpi = (label, value, ic, suffix) => {
-    const n = h("div", {class: "n", text: "0"});
+    const n = h("div", {class: "n", text: team.animated ? value + (suffix || "") : "0"});
 
-    requestAnimationFrame(() => countTo(n, value, suffix || "", 600));
+    if (!team.animated) requestAnimationFrame(() => countTo(n, value, suffix || "", 600));
 
     return h("div", {class: "panel num"}, h("div", {class: "l"}, icon(ic, 17), label), n);
   };
@@ -2617,6 +2687,27 @@ function renderTeam(d) {
     kpi("In training", s.inTraining, "user"),
     kpi("In production (P)", s.p, "trophy"),
     kpi("Avg progress", s.avgProgress, "chart", "%")));
+
+  if (d.asks.length) {
+    const label = a => a.type === "pending" ? "Pending for " + a.days + " days, no update"
+      : a.type === "dropout" ? "Dropout, reason missing" : "Failed, reason missing";
+
+    out.push(h("div", {class: "panel ask-panel"},
+      h("h2", {}, icon("alert", 18), isMember() ? "Waiting for your answer (" + d.asks.length + ")" : "Waiting for a member's answer (" + d.asks.length + ")"),
+      h("p", {class: "panel-sub", text: "Select a person to write the reason. It is saved as a note."}),
+      h("div", {class: "asks"}, d.asks.map(a => {
+        const row = h("button", {type: "button", class: "ask-row"},
+          avatar(a.name, 30),
+          h("span", {class: "ask-name", text: a.name}),
+          h("span", {class: "muted", text: label(a) + (!isMember() && a.trainer ? " · " + a.trainer : "")}));
+
+        row.addEventListener("click", () => openPersonDrawer({nid: a.nid, name: a.name}));
+
+        return row;
+      }))));
+  }
+
+  team.animated = true;
 
   // Members overview for supervisors and admins
   if (!isMember() && d.byTrainer.length) {
@@ -2655,7 +2746,8 @@ function renderTeam(d) {
       h("td", {text: p.trainer || "-"}),
       h("td", {text: p.pcTraining || "-"}),
       h("td", {text: p.trainingSite || "-"}),
-      h("td", {}, h("span", {class: "pill " + (String(p.state).toUpperCase() === "P" ? "ok" : ""), text: p.state || "In training"})),
+      h("td", {}, h("span", {class: "pill " + (String(p.state).toUpperCase() === "P" ? "ok" : p.ask ? "warn" : ""), text: p.state || "In training"}),
+        p.ask ? h("span", {class: "pill warn", style: "margin-left:6px", text: "Reply needed"}) : null),
       h("td", {text: p.pDate ? fmtDate(p.pDate) : "-"}),
       h("td", {text: p.trainingDays || "-"}),
       h("td", {}, h("div", {class: "mini-bar"}, h("div", {class: "bar"}, h("i", {style: "--w:" + p.percentage + "%"})), h("b", {text: p.percentage + "%"}))),
@@ -2683,9 +2775,9 @@ function renderTeam(d) {
     h("div", {class: "pager"},
       h("span", {class: "muted", text: startRow + "–" + endRow + " of " + d.total}),
       h("span", {class: "pager-btns"},
-        h("button", {class: "btn ghost sm", type: "button", disabled: d.page <= 1, "aria-label": "Previous page", onclick: () => { team.page = d.page - 1; loadTeam(); }}, icon("left", 16)),
+        h("button", {class: "btn ghost sm", type: "button", disabled: d.page <= 1, "aria-label": "Previous page", onclick: () => { team.page = d.page - 1; loadTeam(); $("tm-body").scrollIntoView({behavior: "smooth", block: "start"}); }}, icon("left", 16)),
         h("span", {text: "Page " + d.page + " / " + pages}),
-        h("button", {class: "btn ghost sm", type: "button", disabled: d.page >= pages, "aria-label": "Next page", onclick: () => { team.page = d.page + 1; loadTeam(); }}, icon("right", 16))))));
+        h("button", {class: "btn ghost sm", type: "button", disabled: d.page >= pages, "aria-label": "Next page", onclick: () => { team.page = d.page + 1; loadTeam(); $("tm-body").scrollIntoView({behavior: "smooth", block: "start"}); }}, icon("right", 16))))));
 
   body.replaceChildren(...out);
 }
@@ -2694,7 +2786,13 @@ function renderTeam(d) {
 /* ---------- Person drawer ---------- */
 
 async function openPersonDrawer(row) {
-  const holder = h("div", {}, h("div", {class: "skel"}), h("div", {class: "skel"}), h("div", {class: "skel"}));
+  const holder = h("div", {},
+    drawerHead(row.name || "Person", () => closeDrawer()),
+    h("div", {class: "hero-meta drawer-chips"},
+      row.shift ? h("span", {class: "pill", text: shiftLabel(row.shift)}) : null,
+      h("span", {class: "pill " + (String(row.state).toUpperCase() === "P" ? "ok" : ""), text: "State: " + (row.state || "In training")}),
+      row.trainer ? h("span", {class: "pill", text: "Trainer: " + row.trainer}) : null),
+    h("div", {class: "skel"}), h("div", {class: "skel"}), h("div", {class: "skel"}));
 
   openDrawer(holder);
 
@@ -2721,6 +2819,23 @@ async function refreshPersonDrawer(holder, row) {
   }
 }
 
+/* The same numbers the server would send back, worked out on the page. */
+function localProgress(progress, moduleId, status) {
+  const modules = progress.modules.map(m => m.id === moduleId ? {...m, status} : m);
+  const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+
+  const stages = progress.stages.map(st => {
+    const items = modules.filter(m => m.stage === st.id);
+    const done = items.filter(m => m.status === "Completed").length;
+
+    return {...st, completed: done, total: items.length, percentage: pc(done, items.length)};
+  });
+
+  const completed = modules.filter(m => m.status === "Completed").length;
+
+  return {...progress, modules, stages, completed, percentage: pc(completed, modules.length)};
+}
+
 function renderPersonDrawer(holder, d) {
   const p = d.person;
   const hub = d.hub;
@@ -2736,6 +2851,38 @@ function renderPersonDrawer(holder, d) {
     p.shift ? h("span", {class: "pill", text: shiftLabel(p.shift)}) : null,
     p.state ? h("span", {class: "pill " + (String(p.state).toUpperCase() === "P" ? "ok" : ""), text: "State: " + p.state}) : null,
     p.trainer ? h("span", {class: "pill", text: "Trainer: " + p.trainer}) : h("span", {class: "pill warn", text: "No trainer yet"})));
+
+  if (d.ask) {
+    const question = d.ask.type === "pending"
+      ? p.name + " has been Pending for " + d.ask.days + " days. What is holding them up?"
+      : d.ask.type === "dropout" ? "Why did " + p.name + " drop out?" : "Why did " + p.name + " fail?";
+
+    const answer = h("textarea", {placeholder: "Write your answer", maxlength: "500", "aria-label": "Your answer"});
+    const send = h("button", {class: "btn", type: "button"}, "Save answer");
+
+    send.addEventListener("click", async () => {
+      if (!answer.value.trim()) { toast("Write your answer first.", "error"); return; }
+
+      setLoading(send, true);
+
+      try {
+        const result = await api({action: "noteAdd", ...adminAuth(), nationalId: p.nid, note: answer.value});
+
+        if (!result.success) throw new Error(result.message);
+
+        toast("Answer saved.");
+        loadTeam();
+        await refreshPersonDrawer(holder, p);
+
+      } catch (error) {
+        toast(error.message, "error");
+        setLoading(send, false, "Save answer");
+      }
+    });
+
+    sections.push(h("div", {class: "panel ask-box"}, h("h2", {text: question}),
+      h("p", {class: "panel-sub", text: "Your answer is saved as a note on this person."}), h("div", {class: "field"}, answer), send));
+  }
 
   sections.push(h("div", {class: "info-grid"},
     info("calendar", "Join Date", p.joinDate ? fmtDate(p.joinDate) : ""),
@@ -2761,9 +2908,13 @@ function renderPersonDrawer(holder, d) {
     const pc = h("input", {value: hub.pcTraining, placeholder: "PC number"});
     const stateSel = h("select", {}, h("option", {value: ""}, "In training"),
       ...d.stateOptions.map(v => h("option", {value: v, selected: v === hub.state}, v)));
-    const assessment = h("textarea", {value: hub.finalAssessment});
-    const feedback = h("textarea", {value: hub.trainerFeedback});
-    const gaps = h("textarea", {value: hub.knowledgeGaps});
+    const reason = h("textarea", {placeholder: "Write the reason", maxlength: "500"});
+    const reasonField = h("div", {class: "field hidden"}, h("label", {text: "Reason"}), reason,
+      h("div", {class: "hint", text: "Saved as a note on this person."}));
+
+    const needsReason = () => ["Dropout", "Failed"].includes(stateSel.value) && stateSel.value !== hub.state;
+
+    stateSel.addEventListener("change", () => reasonField.classList.toggle("hidden", !needsReason()));
 
     const field = (label, control, hint) =>
       h("div", {class: "field"}, h("label", {text: label}), control, hint ? h("div", {class: "hint", text: hint}) : null);
@@ -2788,10 +2939,15 @@ function renderPersonDrawer(holder, d) {
       }
     };
 
-    save.addEventListener("click", () => doSave({
-      trainer: trainer.value, pcTraining: pc.value, state: stateSel.value,
-      finalAssessment: assessment.value, trainerFeedback: feedback.value, knowledgeGaps: gaps.value
-    }, save));
+    save.addEventListener("click", () => {
+      if (needsReason() && !reason.value.trim()) {
+        toast("Write why this person is " + stateSel.value + ".", "error");
+        reason.focus();
+        return;
+      }
+
+      doSave({trainer: trainer.value, pcTraining: pc.value, state: stateSel.value, reason: reason.value}, save);
+    });
 
     sections.push(h("h3", {class: "drawer-h", text: "Update"}));
 
@@ -2804,14 +2960,14 @@ function renderPersonDrawer(holder, d) {
 
     sections.push(
       h("div", {class: "form-2"}, field("Trainer", trainer), field("PC Training", pc)),
-      field("State", stateSel, "Choosing P fills the P Date and the number of training days."),
-      field("Final assessment", assessment),
-      field("Trainer feedback", feedback, "The trainee sees this on their profile."),
-      field("Knowledge gaps", gaps, "The trainee sees this on their profile."),
+      field("State", stateSel, "Choosing P fills the P Date and the number of training days. Dropout and Failed need a reason."),
+      reasonField,
       save);
 
     // Progress
-    sections.push(h("h3", {class: "drawer-h", text: "Progress, " + hub.progress.percentage + "%"}));
+    const progHead = h("h3", {class: "drawer-h", text: "Progress, " + hub.progress.percentage + "%"});
+
+    sections.push(progHead);
 
     const progressBox = h("div", {class: "dprog"});
 
@@ -2833,20 +2989,24 @@ function renderPersonDrawer(holder, d) {
 
             check.addEventListener("click", async () => {
               const next = done ? "Not Started" : "Completed";
+              const before = hub.progress;
 
-              check.disabled = true;
+              // Show the change straight away; undo it if the save fails.
+              hub.progress = localProgress(before, m.id, next);
+              drawProgress(hub.progress);
+              progHead.textContent = "Progress, " + hub.progress.percentage + "%";
 
               try {
-                const result = await api({action: "managerProgress", ...adminAuth(), nationalId: p.nid, moduleId: m.id, status: next});
+                const result = await api({action: "managerProgress", ...adminAuth(), nationalId: p.nid, moduleId: m.id, status: next}, true);
 
                 if (!result.success) throw new Error(result.message);
 
-                hub.progress = result.progress;
-                drawProgress(result.progress);
-                loadTeam();
+                loadTeam(true);
 
               } catch (error) {
-                check.disabled = false;
+                hub.progress = before;
+                drawProgress(before);
+                progHead.textContent = "Progress, " + before.percentage + "%";
                 toast("Couldn't update. " + error.message, "error");
               }
             });
@@ -2875,7 +3035,7 @@ function renderPersonDrawer(holder, d) {
   const drawNotes = notes => {
     noteList.replaceChildren(...(notes.length
       ? notes.map(n => h("div", {class: "note"},
-          h("div", {class: "note-top"}, h("b", {text: n.author}), h("span", {class: "muted", text: n.role + " · " + n.time})),
+          h("div", {class: "note-top"}, h("b", {text: n.author}), h("span", {class: "muted", text: n.time ? fmtDate(n.time) : ""})),
           h("p", {text: n.text})))
       : [h("p", {class: "muted", text: "No notes yet. Only the team sees them."})]));
   };
@@ -3093,18 +3253,155 @@ function startScene() {
   for (let i = 0; i < 1700; i++) {
     const side = Math.random() < .28;
     points.push({
-      x: side ? (Math.random() < .5 ? -1 : 1) * rnd(5.2, 11) : rnd(-5, 5),
+      x: 0,
       y: side && Math.random() < .35 ? rnd(0, 3.4) : 0,
-      z: rnd(3, 52),
+      z: side ? rnd(4, 52) : rnd(6, 52),
       lane: !side && Math.random() < .05
     });
   }
 
+  /* Cars cross the scene from left to right, seen from the side. */
   const cars = [
-    {x: -2.7, z: 11, w: 1.8, h: 1.5, l: 4.2, v: 7.4, conf: .97},
-    {x: 1.8, z: 19, w: 1.9, h: 1.7, l: 4.6, v: 7.9, conf: .94},
-    {x: -.3, z: 31, w: 2.2, h: 2.9, l: 8.4, v: 8.6, conf: .91, name: "truck"}
+    {x: -6, z: 17, w: 1.85, h: 1.45, l: 4.7, v: 3.0, conf: .97},
+    {x: 2, z: 28, w: 1.9, h: 1.5, l: 4.9, v: 5.2, conf: .94},
+    {x: -9, z: 42, w: 2.4, h: 3.1, l: 8.4, v: 2.2, conf: .91, name: "truck"}
   ];
+
+  /* Smooth outline through control points (Catmull-Rom), so bodies have curves, not corners. */
+  function spline(ctl) {
+    const out = [], n = ctl.length;
+
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = ctl[Math.max(0, i - 1)], p1 = ctl[i], p2 = ctl[i + 1], p3 = ctl[Math.min(n - 1, i + 2)];
+
+      for (let k = 0; k < 14; k++) {
+        const t = k / 14, t2 = t * t, t3 = t2 * t;
+
+        out.push([0, 1].map(c => .5 * ((2 * p1[c]) + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3)));
+      }
+    }
+
+    out.push(ctl[n - 1]);
+    return out;
+  }
+
+  function topAt(poly, u) {
+    let best = 0;
+
+    for (let i = 0; i < poly.length - 1; i++) {
+      const a = poly[i], b = poly[i + 1];
+
+      if ((a[0] - u) * (b[0] - u) <= 0 && a[0] !== b[0]) best = Math.max(best, a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]));
+    }
+
+    return best;
+  }
+
+  // Top outline as [u along the length, height as a fraction of h]; the front is on the right.
+  const OUTLINE = {
+    car: [[0, .30], [.008, .42], [.025, .53], [.07, .57], [.15, .575], [.24, .58], [.30, .70], [.38, .90], [.44, .985], [.5, 1], [.56, .99], [.62, .93], [.68, .78], [.74, .60], [.8, .57], [.9, .53], [.965, .48], [.99, .40], [1, .30]],
+    truck: [[0, .24], [.004, .70], [.015, .92], [.045, .99], [.2, 1], [.55, 1], [.68, 1], [.70, .98], [.712, .86], [.73, .74], [.78, .72], [.84, .69], [.89, .56], [.95, .45], [.99, .38], [1, .26]]
+  };
+
+  function buildShape(car) {
+    const kind = car.name === "truck" ? "truck" : "car";
+    const poly = spline(OUTLINE[kind]);
+    const H = car.h, L = car.l;
+    const wheelR = kind === "truck" ? .52 : .33;
+    const wheels = (kind === "truck" ? [.13, .25, .86] : [.17, .79]).map(u => ({u, r: wheelR}));
+    const floor = (kind === "truck" ? .2 : .17) * H;
+    const pts = [];
+    const jit = () => (Math.random() - .5) * .006;
+
+    car.wheels = wheels;
+
+    const nearWheel = (u, y) => wheels.some(w => Math.hypot((u - w.u) * L, y - w.r) < w.r * 1.1);
+    const topY = u => topAt(poly, u) * H;
+
+    // near side, as horizontal scan rings clipped by the curved outline
+    const rings = kind === "truck" ? 17 : 12;
+
+    for (let r = 0; r < rings; r++) {
+      const y = floor + r / (rings - 1) * (H - floor);
+
+      for (let i = 0; i < 110; i++) {
+        const u = i / 109, t = topY(u);
+
+        if (y > t - .005) continue;
+        if (nearWheel(u, y)) continue;
+
+        const window = kind === "car" ? (y > .6 * H && y < t - .035 * H && u > .27 && u < .72 && !(u > .47 && u < .5))
+                                       : (y > .5 * H && y < t - .06 * H && u > .73 && u < .9);
+
+        if (window && Math.random() < (kind === "car" ? .92 : .72)) continue;
+
+        pts.push({u: u + jit(), y: y, d: -1, k: 1});
+      }
+    }
+
+    // curved outline, near and far side
+    for (let i = 0; i <= 150; i++) {
+      const u = i / 150, t = topY(u);
+
+      pts.push({u: u, y: t, d: -1, k: 2});
+      pts.push({u: u, y: t, d: 1, k: 4});
+          }
+
+    // sedan details: belt line, sill, door seams, lights
+    if (kind === "car") {
+      for (let i = 0; i <= 90; i++) {
+        const u = .03 + i / 90 * .94;
+
+        if (!nearWheel(u, .6 * H) && i % 2) pts.push({u: u, y: .6 * H, d: -1.01, k: 4});
+        if (u > .26 && u < .74 && i % 2) pts.push({u: u, y: floor + .03, d: -1.01, k: 4});
+      }
+
+      [.27, .47, .72].forEach(us => {
+        for (let r = 0; r <= 12; r++) pts.push({u: us, y: floor + .03 + r / 12 * (.6 * H - floor - .03), d: -1.01, k: 2});
+      });
+
+      // pillars follow the glass edges
+      for (let r = 0; r <= 14; r++) {
+        const y = .6 * H + r / 14 * .36 * H;
+
+        pts.push({u: .485, y: y, d: -1.01, k: 4});
+      }
+
+      for (let r = 0; r < 10; r++) {
+        pts.push({u: .965 + Math.random() * .02, y: (.44 + Math.random() * .08) * H, d: -1.01 + Math.random() * .3, k: 3});
+        pts.push({u: .015 + Math.random() * .02, y: (.46 + Math.random() * .08) * H, d: -1.01 + Math.random() * .3, k: 3});
+      }
+    }
+
+    // underbody
+    for (let i = 0; i <= 40; i++) {
+      const u = i / 40;
+
+      if (nearWheel(u, floor)) continue;
+      pts.push({u: u, y: floor, d: -1, k: 4});
+      pts.push({u: u, y: floor, d: 1, k: 4});
+    }
+
+    // wheels as rotating rings with spokes
+    wheels.forEach(w => {
+      for (let i = 0; i < 34; i++) pts.push({wheel: w, a: i / 34 * Math.PI * 2, rad: w.r, d: -1.02, k: 3});
+      for (let i = 0; i < 16; i++) pts.push({wheel: w, a: i / 16 * Math.PI * 2, rad: w.r * .62, d: -1.02, k: 4});
+      for (let i = 0; i < 5; i++) pts.push({wheel: w, a: i / 5 * Math.PI * 2, rad: w.r * .22, d: -1.02, k: 4});
+    });
+
+    return pts;
+  }
+
+  cars.forEach(c => { c.pts = buildShape(c); c.rot = 0; });
+
+  function seedPoints() {
+    const f = Math.max(W, H) * .9;
+    const cx = W > 900 ? .42 : .5;
+
+    points.forEach(p => {
+      p.x = rnd(-(W * cx + 80), W * (1 - cx) + 80) * p.z / f;
+    });
+  }
 
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -3113,18 +3410,19 @@ function startScene() {
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    seedPoints();
   }
 
   resize();
   addEventListener("resize", resize);
   wrap.addEventListener("pointermove", e => { mouseX = (e.offsetX / W - .5) * 2; });
 
-  const speed = 11;
+  const speed = 2.4;
 
   function project(x, y, z) {
     const f = Math.max(W, H) * .9;
-    const hor = H * .4;
-    return [W / 2 + (x - mouseX * .35) * f / z, hor + (1.6 - y) * f / z];
+    const hor = H * .5;
+    return [W * (W > 900 ? .42 : .5) + (x - mouseX * .35) * f / z, hor + (1.6 - y) * f / z];
   }
 
   function frame(now) {
@@ -3138,7 +3436,7 @@ function startScene() {
 
     ctx.clearRect(0, 0, W, H);
 
-    const hor = H * .4;
+    const hor = H * .5;
     const glow = ctx.createLinearGradient(0, hor - 40, 0, hor + 90);
 
     glow.addColorStop(0, "rgba(69,144,184,0)");
@@ -3148,8 +3446,11 @@ function startScene() {
     ctx.fillRect(0, hor - 40, W, 130);
 
     points.forEach(p => {
-      p.z -= speed * dt;
-      if (p.z < 2.5) p.z += 50;
+      p.x += speed * dt;
+
+      const fp = Math.max(W, H) * .9, cxp = W > 900 ? .42 : .5;
+
+      if (p.x > (W * (1 - cxp) + 80) * p.z / fp) p.x -= (W + 160) * p.z / fp;
 
       const [sx, sy] = project(p.x, p.y, p.z);
       const a = Math.max(0, Math.min(1, 1.15 - p.z / 52));
@@ -3160,20 +3461,40 @@ function startScene() {
     });
 
     cars.forEach(car => {
-      car.z -= (speed - car.v) * dt;
-      if (car.z < 6) car.z = 44;
-      if (car.z > 46) car.z = 8;
+      const fz = Math.max(W, H) * .9, cxc = W > 900 ? .42 : .5;
+      const xMax = (W * (1 - cxc) + 60) * car.z / fz + car.l / 2;
+      const xMin = -(W * cxc + 60) * car.z / fz - car.l / 2;
 
-      const fade = Math.max(0, Math.min(1, (46 - car.z) / 10, (car.z - 6) / 5));
-      const zf = car.z - car.l / 2, zb = car.z + car.l / 2;
-      const xs = [car.x - car.w / 2, car.x + car.w / 2];
+      car.x += car.v * dt;
+      car.rot += car.v * dt;
+      if (car.x > xMax) car.x = xMin;
+
+      const fade = Math.max(0, Math.min(1, (xMax - car.x) / 2, (car.x - xMin) / 2));
       const pr = [];
 
-      [zf, zb].forEach(z => xs.forEach(x => [0, car.h].forEach(y => pr.push(project(x, y, z)))));
+      [car.z - car.w / 2, car.z + car.w / 2].forEach(z => [-1, 1].forEach(sx => [0, car.h].forEach(y => pr.push(project(car.x + sx * car.l / 2, y, z)))));
+
+      car.pts.forEach(p => {
+        let u = p.u, y = p.y;
+
+        if (p.wheel) {
+          const ang = p.a - car.rot / p.wheel.r;
+
+          u = p.wheel.u + Math.cos(ang) * p.rad / car.l;
+          y = p.wheel.r + Math.sin(ang) * p.rad;
+        }
+
+        const [sx, sy] = project(car.x + (u - .5) * car.l, y, car.z + p.d * car.w / 2);
+        const sz = Math.min(3.4, 1.3 + 14 / car.z);
+        const alpha = fade * (p.k === 3 ? 1 : p.k === 2 ? .95 : p.k === 4 ? .4 : .8);
+
+        ctx.fillStyle = p.k === 3 ? "rgba(214,235,250," + alpha + ")" : "rgba(150,215,245," + alpha + ")";
+        ctx.fillRect(sx, sy, sz, sz);
+      });
 
       const edges = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
 
-      ctx.strokeStyle = "rgba(69,144,184," + (.75 * fade) + ")";
+      ctx.strokeStyle = "rgba(69,144,184," + (.5 * fade) + ")";
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       edges.forEach(([i, j]) => { ctx.moveTo(pr[i][0], pr[i][1]); ctx.lineTo(pr[j][0], pr[j][1]); });
