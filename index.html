@@ -360,6 +360,11 @@ body {overflow-x:clip}
   .step-name {flex-basis:calc(100% - 50px)}
   .step-go {margin-left:42px;width:calc(100% - 42px);justify-content:flex-start}
 }
+.prog-top {display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.save-state {font-size:13px;color:var(--muted);transition:color .2s}
+.save-state.busy {color:var(--accent)}
+.save-state.ok {color:var(--ok)}
+.btn.waiting,.btn:disabled.waiting {opacity:.45;cursor:not-allowed}
 .step-note {font-size:14px;color:var(--muted);white-space:nowrap}
 .check {
   width:26px;height:26px;border-radius:50%;flex-shrink:0;padding:0;border:1.5px solid var(--line-2);background:transparent;
@@ -421,6 +426,46 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .date-nav {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
 .date-nav input {color-scheme:dark}
 [data-theme="light"] .date-nav input {color-scheme:light}
+.staff-nums {grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.staff-nums .num .n {font-size:34px}
+.num.tone-warn .l {color:var(--accent)}
+.sup-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.sup-card {text-align:left;display:grid;gap:14px;padding:16px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;transition:border-color .2s,transform .2s var(--ease)}
+.sup-card:hover {border-color:var(--accent);transform:translateY(-2px)}
+.sup-top {display:flex;align-items:center;gap:12px}
+.sup-stats {display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sup-stat small {display:block;color:var(--muted);font-size:12px}
+.sup-stat b {font:700 20px var(--font-d);font-variant-numeric:tabular-nums}
+.delta {display:inline-block;margin-left:6px;font-size:12px;font-weight:700;white-space:nowrap}
+.delta.good {color:var(--ok)}
+.delta.bad {color:var(--bad)}
+.staff-tbl th,.staff-tbl td {padding:12px 8px}
+.staff-tbl th.num-c,.staff-tbl td.num-c {text-align:center;white-space:nowrap}
+.staff-tbl .flags {min-width:150px}
+.th-btn {background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:700;display:inline-flex;gap:4px;align-items:center}
+.th-btn:hover {color:var(--accent)}
+.flags {display:flex;gap:6px;flex-wrap:wrap}
+.pill.warn {background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.note-strip {display:flex;gap:12px;align-items:center;padding:14px 18px;color:var(--muted)}
+.wk-wrap {margin-bottom:8px}
+.wk-chart {width:100%;height:auto;display:block}
+.wk-legend {display:flex;gap:18px;font-size:13px;color:var(--muted);margin-top:4px}
+.wk-legend .sw {display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.crew {display:grid;gap:8px}
+.crew-row {display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2);color:var(--ink);font:inherit}
+.crew-row:hover {border-color:var(--accent)}
+.tbl.mini {width:100%}
+.tbl.mini th,.tbl.mini td {padding:8px 6px;font-size:13px}
+.tbl.mini td {white-space:normal}
+.tbl.mini td:nth-child(3) {white-space:nowrap}
+.mini-bar {display:inline-block;width:34px;height:6px;border-radius:9px;background:var(--line);vertical-align:middle;overflow:hidden}
+.mini-bar i {display:block;height:100%;background:var(--accent)}
+.list-rows {display:grid;gap:2px}
+.list-row {display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}
+.list-row.col {flex-direction:column;align-items:stretch;gap:4px}
+.list-row p {margin:0;font-size:14px}
+.list-top {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tbl.mini .mk {width:22px;height:22px}
 .att-top {display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .att-h {margin:0 0 4px;font-size:22px}
 .att-shift {margin-bottom:18px;padding-bottom:8px}
@@ -1999,7 +2044,7 @@ function renderAdminTabs() {
     ["attendance", "Attendance", "calendar"]
   ];
 
-  if (admin.canManage) tabs.push(["admins", "Users", "shield"]);
+  if (admin.canManage) tabs.push(["staff", "Staff", "chart"], ["admins", "Users", "shield"]);
 
   $("admin-tabs").replaceChildren(...tabs.map(([id, label, ic]) =>
     h("button", {
@@ -2015,6 +2060,7 @@ function renderAdminPanel() {
   const builders = {
     people: teamPanel,
     attendance: attendancePanel,
+    staff: staffPanel,
     admins: usersPanel
   };
 
@@ -2024,6 +2070,7 @@ function renderAdminPanel() {
   panel.classList.add("view", "enter");
 
   if (admin.tab === "attendance") loadAttendance();
+  if (admin.tab === "staff") { if (staff.data) renderStaff(staff.data); loadStaff(); }
   if (admin.tab === "people") {
     if (team.data) {
       renderTeam(team.data);
@@ -2054,6 +2101,447 @@ function fillSelect(select, firstLabel, values, current) {
 
 
 /* ---------- Attendance ---------- */
+
+/* ---------- Staff reports (Admin only) ---------- */
+
+const staff = {period: "all", shift: "", q: "", sort: "active", dir: -1, data: null, seq: 0};
+const STAFF_PERIODS = [["all", "All time"], ["30", "Last 30 days"], ["7", "Last 7 days"]];
+
+function downloadCsv(filename, rows) {
+  const esc = v => {
+    const s = v === null || v === undefined ? "" : String(v);
+
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+
+  const text = "﻿" + rows.map(r => r.map(esc).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([text], {type: "text/csv;charset=utf-8"}));
+  const a = h("a", {href: url, download: filename});
+
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+const pctText = v => v === null || v === undefined ? "–" : v + "%";
+const numText = v => v === null || v === undefined ? "–" : String(v);
+
+/* Difference from the team average, shown with an arrow and the number (never colour alone). */
+function deltaChip(value, ref, higherIsBetter, unit, threshold) {
+  if (value === null || value === undefined || ref === null || ref === undefined) return null;
+
+  const diff = Math.round((value - ref) * 10) / 10;
+
+  if (Math.abs(diff) < threshold) return null;
+
+  const good = higherIsBetter ? diff > 0 : diff < 0;
+
+  return h("span", {class: "delta " + (good ? "good" : "bad"), title: "Team average: " + ref + unit},
+    (diff > 0 ? "▲ " : "▼ ") + Math.abs(diff) + unit);
+}
+
+function staffPanel() {
+  const search = h("input", {placeholder: "Search a trainer or supervisor", value: staff.q, "aria-label": "Search staff"});
+  const shiftSel = h("select", {id: "st-shift", "aria-label": "Shift"});
+
+  search.addEventListener("input", () => { staff.q = search.value.trim().toLowerCase(); if (staff.data) renderStaff(staff.data); });
+  shiftSel.addEventListener("change", () => { staff.shift = shiftSel.value; if (staff.data) renderStaff(staff.data); });
+
+  const periods = h("div", {class: "presets", role: "group", "aria-label": "Period"});
+
+  STAFF_PERIODS.forEach(([value, label]) => {
+    const b = h("button", {type: "button", class: staff.period === value ? "active" : "", text: label});
+
+    b.addEventListener("click", () => {
+      staff.period = value;
+      periods.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+      loadStaff();
+    });
+    periods.append(b);
+  });
+
+  return h("div", {class: "stack"},
+    h("div", {class: "panel filters"},
+      h("div", {class: "toolbar"},
+        periods, h("div", {class: "grow"}, search), shiftSel,
+        h("button", {class: "btn ghost sm", type: "button", onclick: () => exportStaffCsv()}, icon("arrow", 15), "Export CSV"),
+        h("button", {class: "btn ghost sm", type: "button", onclick: () => loadStaff()}, icon("refresh", 15), "Refresh"))),
+    h("div", {id: "st-body", class: "stack"}));
+}
+
+async function loadStaff() {
+  const body = $("st-body");
+
+  if (!body) return;
+
+  if (!staff.data) body.replaceChildren(h("div", {class: "skel"}), h("div", {class: "skel"}), h("div", {class: "skel"}));
+
+  const token = ++staff.seq;
+
+  try {
+    const result = await api({action: "staffReport", ...adminAuth(), period: staff.period}, !!staff.data);
+
+    if (token !== staff.seq || !$("st-body")) return;
+    if (!result.success) throw new Error(result.message);
+
+    staff.data = result;
+    renderStaff(result);
+
+  } catch (error) {
+    if ($("st-body")) $("st-body").replaceChildren(emptyState("Couldn't load staff reports", error.message));
+  }
+}
+
+function staffRows(d) {
+  const shiftOk = r => !staff.shift || shiftKey(r.shift) === shiftKey(staff.shift);
+  const textOk = r => !staff.q || r.name.toLowerCase().includes(staff.q);
+
+  return {
+    supervisors: d.supervisors.filter(r => shiftOk(r) && textOk(r)),
+    members: d.members.filter(r => shiftOk(r) && textOk(r))
+  };
+}
+
+function shiftKey(v) {
+  return String(v || "").toLowerCase().replace(/[\s_-]+/g, "");
+}
+
+function exportStaffCsv() {
+  const d = staff.data;
+
+  if (!d) return;
+
+  const head = ["Role", "Name", "Shift", "In training", "Pending", "P", "Dropout", "Failed", "Outcome rate %", "Avg days to P", "Avg progress %", "Attendance 7d %", "Reply needed", "Notes written", "Last note"];
+  const line = (role, r) => [role, r.name, r.shift, r.inTraining, r.pending, r.p, r.dropout, r.failed, r.outcomeRate, r.avgDaysToP, r.avgProgress, r.att7, r.asks, r.notes, r.lastNote];
+
+  downloadCsv("staff-report-" + d.today + ".csv",
+    [head, ...d.supervisors.map(r => line("Supervisor", r)), ...d.members.map(r => line("Trainer", r))]);
+}
+
+function staffKpis(team) {
+  const card = (label, value, ic, sub, tone) =>
+    h("div", {class: "panel num" + (tone ? " tone-" + tone : "")},
+      h("div", {class: "l"}, icon(ic, 17), label),
+      h("div", {class: "n", text: value}),
+      sub ? h("div", {class: "s", text: sub}) : null);
+
+  const cards = [
+    card("In training", team.active, "user", team.pending + " pending"),
+    card(staff.period === "all" ? "Reached P" : "Reached P, " + (staff.period === "7" ? "7 days" : "30 days"), staff.period === "all" ? team.p : team.deliveredPeriod, "trophy", "Dropout " + team.dropout + " · Failed " + team.failed),
+    card("Outcome rate", pctText(team.outcomeRate), "chart", "P out of P, Dropout and Failed"),
+    card("Avg days to P", numText(team.avgDaysToP), "clock", "Join Date to P Date"),
+    card("Attendance, 7 days", pctText(team.att7), "calendar", "Days off not counted"),
+    card("Reply needed", team.asks, "alert", "Pending, Dropout and Failed notes", team.asks ? "warn" : "")
+  ];
+
+  if (team.unassigned) cards.push(card("No trainer", team.unassigned, "users", "In training, not assigned", "warn"));
+
+  return h("div", {class: "nums staff-nums"}, ...cards);
+}
+
+function flagsFor(r, team) {
+  const flags = [];
+
+  if (r.asks) flags.push(["warn", r.asks + " to reply"]);
+  if (r.att7 !== null && r.att7 < 70 && r.active) flags.push(["bad", "Low attendance"]);
+  if (r.active && team.avgProgress !== null && r.avgProgress !== null && r.avgProgress + 15 < team.avgProgress) flags.push(["warn", "Behind on progress"]);
+
+  return flags;
+}
+
+function renderStaff(d) {
+  const body = $("st-body");
+
+  if (!body) return;
+
+  const shifts = [...new Set([...d.supervisors, ...d.members].map(r => r.shift).filter(Boolean))];
+
+  fillSelect($("st-shift"), "All shifts", shifts.map(v => ({value: v, label: shiftLabel(v)})), staff.shift);
+
+  const {supervisors, members} = staffRows(d);
+  const out = [staffKpis(d.team)];
+
+  if (d.strays.length) {
+    out.push(h("div", {class: "panel note-strip"}, icon("info", 17),
+      h("span", {text: "These trainer names are on trainees but not in Dashboard_Users: " + d.strays.join(", ") + ". Add them there to get a report for each."})));
+  }
+
+  // Supervisors
+  out.push(h("section", {class: "panel"},
+    h("h2", {text: "Supervisors"}),
+    h("p", {class: "muted", style: "margin-bottom:14px", text: "Each supervisor covers a whole shift, so the numbers are for every trainee in that shift."}),
+    supervisors.length
+      ? h("div", {class: "sup-grid"}, supervisors.map(r => supCard(r, d.team)))
+      : emptyState("No supervisors", "Add a Supervisor row in Dashboard_Users, or clear the filters.")));
+
+  // Trainers table
+  const sorters = {
+    name: r => r.name.toLowerCase(), active: r => r.active, p: r => r.p, out: r => r.dropout + r.failed,
+    outcomeRate: r => r.outcomeRate === null ? -1 : r.outcomeRate, avgDaysToP: r => r.avgDaysToP === null ? 9999 : r.avgDaysToP,
+    avgProgress: r => r.avgProgress === null ? -1 : r.avgProgress, att7: r => r.att7 === null ? -1 : r.att7,
+    asks: r => r.asks, lastNote: r => r.lastNote || ""
+  };
+
+  const sorted = members.slice().sort((a, b) => {
+    const x = sorters[staff.sort](a), y = sorters[staff.sort](b);
+
+    return (x < y ? -1 : x > y ? 1 : 0) * staff.dir || a.name.localeCompare(b.name);
+  });
+
+  const th = (key, label, cls) => {
+    const on = staff.sort === key;
+
+    return h("th", {class: (cls || "") + " sortable", "aria-sort": on ? (staff.dir > 0 ? "ascending" : "descending") : "none"},
+      h("button", {type: "button", class: "th-btn", onclick: () => {
+        staff.dir = on ? -staff.dir : (key === "name" || key === "avgDaysToP" ? 1 : -1);
+        staff.sort = key;
+        renderStaff(staff.data);
+      }}, label, on ? h("span", {class: "arr", text: staff.dir > 0 ? "↑" : "↓"}) : null));
+  };
+
+  const rows = sorted.map(r => {
+    const tr = h("tr", {class: "click", tabindex: "0"},
+      h("td", {}, h("span", {class: "who-cell"}, avatar(r.name, 30),
+        h("span", {class: "who-t"}, h("span", {text: r.name}), h("span", {class: "who-s", text: r.shift ? shiftLabel(r.shift) : "No shift"})))),
+      h("td", {class: "num-c", text: r.active}),
+      h("td", {class: "num-c", text: staff.period === "all" ? r.p : r.deliveredPeriod}),
+      h("td", {class: "num-c", text: staff.period === "all" ? r.dropout + r.failed : r.exitsPeriod}),
+      h("td", {class: "num-c"}, pctText(r.outcomeRate), deltaChip(r.outcomeRate, d.team.outcomeRate, true, "%", 5)),
+      h("td", {class: "num-c"}, numText(r.avgDaysToP), deltaChip(r.avgDaysToP, d.team.avgDaysToP, false, "d", 1)),
+      h("td", {class: "num-c", text: pctText(r.avgProgress)}),
+      h("td", {class: "num-c"}, pctText(r.att7), deltaChip(r.att7, d.team.att7, true, "%", 5)),
+      h("td", {class: "num-c", text: r.asks || "–"}),
+      h("td", {class: "num-c", text: r.lastNote ? fmtDate(r.lastNote).replace(/ \d{4}$/, "") : "–"}),
+      h("td", {}, h("span", {class: "flags"}, flagsFor(r, d.team).map(([cls, text]) => h("span", {class: "pill " + cls, text})))));
+
+    tr.addEventListener("click", () => openStaffDrawer("member", r.name));
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") tr.click(); });
+
+    return tr;
+  });
+
+  out.push(h("section", {class: "panel"},
+    h("h2", {text: "Trainers"}),
+    h("p", {class: "muted", style: "margin-bottom:14px", text: "Click a trainer for the full report. Arrows show the difference from the team average."}),
+    sorted.length
+      ? h("div", {class: "table-wrap"}, h("table", {class: "tbl staff-tbl"},
+          h("thead", {}, h("tr", {},
+            th("name", "Trainer"), th("active", "In training", "num-c"),
+            th("p", staff.period === "all" ? "P" : "P (period)", "num-c"), th("out", staff.period === "all" ? "Dropout + Failed" : "Out (period)", "num-c"),
+            th("outcomeRate", "Outcome", "num-c"), th("avgDaysToP", "Days to P", "num-c"), th("avgProgress", "Progress", "num-c"),
+            th("att7", "Attendance 7d", "num-c"), th("asks", "Reply", "num-c"), th("lastNote", "Last note", "num-c"),
+            h("th", {text: "Flags"}))),
+          h("tbody", {}, rows)))
+      : emptyState("No trainers match", "Clear the search or the shift filter.")));
+
+  body.replaceChildren(...out);
+}
+
+function supCard(r, team) {
+  const card = h("button", {class: "sup-card", type: "button", "aria-label": "Open report for " + r.name},
+    h("div", {class: "sup-top"}, avatar(r.name, 40),
+      h("div", {class: "who-t"}, h("b", {text: r.name}), h("span", {class: "who-s", text: (r.shift ? shiftLabel(r.shift) : "No shift") + " · " + r.trainers + (r.trainers === 1 ? " trainer" : " trainers")}))),
+    h("div", {class: "sup-stats"},
+      supStat("In training", r.active),
+      supStat("P", staff.period === "all" ? r.p : r.deliveredPeriod),
+      supStat("Outcome", pctText(r.outcomeRate), deltaChip(r.outcomeRate, team.outcomeRate, true, "%", 5)),
+      supStat("Attendance", pctText(r.att7), deltaChip(r.att7, team.att7, true, "%", 5))),
+    r.asks ? h("div", {class: "flags"}, h("span", {class: "pill warn", text: r.asks + " to reply"})) : null);
+
+  card.addEventListener("click", () => openStaffDrawer("supervisor", r.name));
+
+  return card;
+}
+
+function supStat(label, value, chip) {
+  return h("div", {class: "sup-stat"}, h("small", {text: label}), h("b", {text: value}), chip || null);
+}
+
+/* ---- One person's report ---- */
+
+async function openStaffDrawer(kind, name) {
+  const holder = h("div", {},
+    drawerHead(name, () => closeDrawer()),
+    h("div", {class: "hero-meta drawer-chips"},
+      h("span", {class: "pill", text: kind === "supervisor" ? "Supervisor" : "Trainer"})),
+    h("div", {class: "skel"}), h("div", {class: "skel"}), h("div", {class: "skel"}));
+
+  openDrawer(holder);
+
+  try {
+    const d = await api({action: "staffDetail", ...adminAuth(), name, kind, period: staff.period});
+
+    if (!d.success) throw new Error(d.message);
+
+    renderStaffDrawer(holder, d);
+
+  } catch (error) {
+    holder.replaceChildren(drawerHead(name, () => closeDrawer()), emptyState("Couldn't open this report", error.message));
+  }
+}
+
+function weeksChart(weeks) {
+  const W = 460, H = 150, pad = {l: 26, r: 8, t: 14, b: 26};
+  const max = Math.max(3, ...weeks.map(w => Math.max(w.p, w.out)));
+  const bw = (W - pad.l - pad.r) / weeks.length;
+  const y = v => pad.t + (H - pad.t - pad.b) * (1 - v / max);
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("class", "wk-chart");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Reached P and exits per week, last 8 weeks");
+
+  const add = (tag, attrs, text) => {
+    const el = document.createElementNS(ns, tag);
+
+    Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k]));
+    if (text !== undefined) el.textContent = text;
+    svg.append(el);
+
+    return el;
+  };
+
+  [0, Math.round(max / 2), max].forEach(v => {
+    add("line", {x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": 1});
+    add("text", {x: pad.l - 6, y: y(v) + 4, "text-anchor": "end", fill: "var(--muted)", "font-size": 10}, v);
+  });
+
+  weeks.forEach((w, i) => {
+    const x0 = pad.l + i * bw + bw * .18;
+    const bar = bw * .32;
+
+    [[w.p, "var(--s1)", "Reached P"], [w.out, "var(--s2)", "Dropout or Failed"]].forEach(([v, color, label], k) => {
+      const x = x0 + k * (bar + 3);
+      const top = y(v);
+      const g = add("rect", {x, y: v ? top : H - pad.b - 1, width: bar, height: v ? H - pad.b - top : 1, rx: v ? 3 : 0, fill: color, opacity: v ? 1 : .35});
+
+      g.append(Object.assign(document.createElementNS(ns, "title"), {textContent: label + ": " + v + " (" + fmtDate(w.from) + " to " + fmtDate(w.to) + ")"}));
+
+      if (v) add("text", {x: x + bar / 2, y: top - 4, "text-anchor": "middle", fill: "var(--ink)", "font-size": 10, "font-weight": 700}, v);
+    });
+
+    add("text", {x: pad.l + i * bw + bw / 2, y: H - 8, "text-anchor": "middle", fill: "var(--muted)", "font-size": 10}, i === weeks.length - 1 ? "This wk" : "−" + (weeks.length - 1 - i) + "w");
+  });
+
+  return h("div", {class: "wk-wrap"}, svg,
+    h("div", {class: "wk-legend"},
+      h("span", {}, h("i", {class: "sw", style: "background:var(--s1)"}), "Reached P"),
+      h("span", {}, h("i", {class: "sw", style: "background:var(--s2)"}), "Dropout or Failed")));
+}
+
+function staffCsvFor(d) {
+  const rows = [["Section", "Name", "Shift", "Site", "Trainer", "Join Date", "State", "Training day", "Progress %", "Next step", "Attended 7d", "P Date", "Training days", "Exit date", "Reason"]];
+
+  d.holding.forEach(r => rows.push(["Holding", r.name, r.shift, r.site, r.trainer, r.join, r.state || "In training", r.day, r.progress, r.next, r.att.ok + "/" + r.att.exp, "", "", "", ""]));
+  d.delivered.forEach(r => rows.push(["Reached P", r.name, r.shift, r.site, r.trainer, r.join, "P", "", "", "", "", r.pDate, r.days, "", ""]));
+  d.exits.forEach(r => rows.push(["Exit", r.name, r.shift, r.site, r.trainer, r.join, r.state, "", "", "", "", "", "", r.since, r.reason]));
+
+  downloadCsv("report-" + d.name.replace(/\s+/g, "-") + "-" + d.today + ".csv", rows);
+}
+
+function renderStaffDrawer(holder, d) {
+  const m = d.metrics;
+  const team = staff.data ? staff.data.team : {};
+  const row = (staff.data ? (d.kind === "supervisor" ? staff.data.supervisors : staff.data.members).find(r => r.name === d.name) : null) || {};
+  const periodLabel = (STAFF_PERIODS.find(p => p[0] === d.period) || STAFF_PERIODS[0])[1];
+
+  const info = (label, value, chip) => h("div", {class: "info"}, h("small", {text: label}), h("b", {}, value, chip || null));
+
+  const sections = [
+    drawerHead(d.name, () => closeDrawer()),
+    h("div", {class: "hero-meta drawer-chips"},
+      h("span", {class: "pill", text: d.kind === "supervisor" ? "Supervisor" : "Trainer"}),
+      d.shift ? h("span", {class: "pill", text: shiftLabel(d.shift)}) : null,
+      h("span", {class: "pill", text: periodLabel}),
+      h("button", {class: "btn ghost sm", type: "button", style: "margin-left:auto", onclick: () => staffCsvFor(d)}, icon("arrow", 14), "Download CSV")),
+    h("div", {class: "info-grid"},
+      info("In training", m.active + (m.pending ? " (" + m.pending + " pending)" : "")),
+      info("Reached P", d.period === "all" ? m.p : m.deliveredPeriod),
+      info("Dropout + Failed", d.period === "all" ? m.dropout + m.failed : m.exitsPeriod),
+      info("Outcome rate", pctText(m.outcomeRate), deltaChip(m.outcomeRate, team.outcomeRate, true, "%", 5)),
+      info("Avg days to P", numText(m.avgDaysToP), deltaChip(m.avgDaysToP, team.avgDaysToP, false, "d", 1)),
+      info("Avg progress", pctText(m.avgProgress)),
+      info("Attendance, 7 days", pctText(m.att7), deltaChip(m.att7, team.att7, true, "%", 5)),
+      info("Notes written", numText(row.notes) + (row.lastNote ? " · last " + fmtDate(row.lastNote) : "")))
+  ];
+
+  sections.push(h("h3", {class: "drawer-h", text: "Last 8 weeks"}), weeksChart(d.weeks));
+
+  if (d.kind === "supervisor" && d.crew.length) {
+    const byName = {};
+
+    ((staff.data && staff.data.members) || []).forEach(r => { byName[r.name] = r; });
+
+    sections.push(h("h3", {class: "drawer-h", text: "Trainers in this shift"}),
+      h("div", {class: "crew"}, d.crew.map(n => {
+        const r = byName[n] || {};
+        const b = h("button", {class: "crew-row", type: "button"},
+          h("span", {class: "who-cell"}, avatar(n, 28), h("span", {text: n})),
+          h("span", {class: "muted", text: (r.active || 0) + " in training · " + (staff.period === "all" ? (r.p || 0) : (r.deliveredPeriod || 0)) + " P · " + pctText(r.att7 === undefined ? null : r.att7) + " attendance"}));
+
+        b.addEventListener("click", () => openStaffDrawer("member", n));
+
+        return b;
+      })));
+  }
+
+  // Holding now
+  sections.push(h("h3", {class: "drawer-h", text: "Holding now (" + d.holding.length + ")"}));
+
+  if (d.holding.length) {
+    sections.push(h("div", {class: "table-wrap"}, h("table", {class: "tbl mini"},
+      h("thead", {}, h("tr", {}, ["Trainee", "Day", "Progress", "Next step", "7d", "Today"].map(c => h("th", {text: c})))),
+      h("tbody", {}, d.holding.map(r => {
+        const tr = h("tr", {class: "click", tabindex: "0"},
+          h("td", {}, h("span", {class: "who-t"}, h("span", {text: r.name}),
+            h("span", {class: "who-s", text: [d.kind === "supervisor" ? r.trainer || "No trainer" : "", r.state || "", r.ask ? "reply needed" : ""].filter(Boolean).join(" · ") || r.site}))),
+          h("td", {text: r.day === null ? "–" : "Day " + r.day}),
+          h("td", {}, h("span", {class: "mini-bar"}, h("i", {style: "width:" + r.progress + "%"})), " " + r.progress + "%"),
+          h("td", {text: r.next || "Done"}),
+          h("td", {text: r.att.exp ? r.att.ok + "/" + r.att.exp : "–"}),
+          h("td", {}, h("span", {class: "mk " + (r.presentToday ? "yes" : "no"), title: r.presentToday ? "Attended today" : "Not today"}, icon(r.presentToday ? "check" : "x", 12))));
+
+        tr.addEventListener("click", () => openPersonDrawer({nid: r.nid, name: r.name, shift: r.shift, trainer: r.trainer, state: r.state}));
+        tr.addEventListener("keydown", e => { if (e.key === "Enter") tr.click(); });
+
+        return tr;
+      })))));
+  } else {
+    sections.push(h("p", {class: "muted", text: "Nobody in training right now."}));
+  }
+
+  // Handed over
+  sections.push(h("h3", {class: "drawer-h", text: "Reached P (" + d.delivered.length + ")"}));
+  sections.push(d.delivered.length
+    ? h("div", {class: "list-rows"}, d.delivered.map(r => h("div", {class: "list-row"},
+        h("span", {class: "who-t"}, h("span", {text: r.name}), h("span", {class: "who-s", text: [r.site, d.kind === "supervisor" ? r.trainer : ""].filter(Boolean).join(" · ")})),
+        h("span", {class: "muted", text: (r.pDate ? fmtDate(r.pDate) : "–") + (r.days ? " · " + r.days + " days" : "")}))))
+    : h("p", {class: "muted", text: "No one reached P in this period."}));
+
+  // Exits
+  sections.push(h("h3", {class: "drawer-h", text: "Dropout and Failed (" + d.exits.length + ")"}));
+  sections.push(d.exits.length
+    ? h("div", {class: "list-rows"}, d.exits.map(r => h("div", {class: "list-row col"},
+        h("div", {class: "list-top"},
+          h("span", {text: r.name}),
+          h("span", {class: "pill bad", text: r.state}),
+          h("span", {class: "muted", text: r.since ? fmtDate(r.since) : ""})),
+        h("p", {class: "muted", text: r.reason || "No reason written yet."}))))
+    : h("p", {class: "muted", text: "None in this period."}));
+
+  // Notes written
+  sections.push(h("h3", {class: "drawer-h", text: "Notes written"}));
+  sections.push(d.notes.length
+    ? h("div", {class: "notes"}, d.notes.map(n => h("div", {class: "note"},
+        h("div", {class: "note-top"}, h("b", {text: n.trainee}), h("span", {class: "muted", text: n.time ? fmtDate(n.time) : ""})),
+        h("p", {text: n.text}))))
+    : h("p", {class: "muted", text: "No notes written yet."}));
+
+  holder.replaceChildren(...sections);
+}
 
 function attendancePanel() {
   return h("div", {},
@@ -2377,6 +2865,8 @@ async function openPersonDrawer(row) {
 
   openDrawer(holder);
 
+  if (row.nid && progressSavers[row.nid]) await progressSavers[row.nid].idle();
+
   await refreshPersonDrawer(holder, row);
 }
 
@@ -2398,6 +2888,86 @@ async function refreshPersonDrawer(holder, row) {
   } catch (error) {
     holder.replaceChildren(drawerHead(row.name || "Person", () => closeDrawer()), emptyState("Couldn't open this person", error.message));
   }
+}
+
+/*
+ * Progress saver, one per person. Ticks show on screen at once, are grouped for 0.6 s,
+ * and go to the sheet in one request. Closing the drawer doesn't stop it, and opening
+ * the same person again waits for it, so nothing looks missing.
+ */
+const progressSavers = {};
+
+function progressSaver(nid) {
+  if (progressSavers[nid]) return progressSavers[nid];
+
+  const want = new Map();
+  const listeners = new Set();
+  let timer = null;
+  let inflight = false;
+  let waiters = [];
+
+  const emit = event => listeners.forEach(fn => { try { fn(event); } catch (e) { /* drawer gone */ } });
+  const busy = () => inflight || want.size > 0;
+
+  function settle() {
+    if (busy()) return;
+
+    const list = waiters;
+
+    waiters = [];
+    list.forEach(fn => fn());
+  }
+
+  async function flush() {
+    timer = null;
+
+    if (inflight || !want.size) return;
+
+    const batch = [...want].map(([moduleId, v]) => ({moduleId, status: v.status, prev: v.prev}));
+
+    want.clear();
+    inflight = true;
+
+    try {
+      const result = await api({
+        action: "managerProgress", ...adminAuth(), nationalId: nid,
+        changes: batch.map(c => ({moduleId: c.moduleId, status: c.status}))
+      }, true);
+
+      if (!result.success) throw new Error(result.message);
+
+      emit({type: "saved", progress: result.progress, more: want.size > 0});
+
+    } catch (error) {
+      emit({type: "fail", failed: batch, message: error.message});
+    }
+
+    inflight = false;
+
+    if (want.size) flush();
+    else {
+      emit({type: "idle"});
+      loadTeam(true);
+      settle();
+    }
+  }
+
+  const saver = {
+    busy,
+    queue(moduleId, status, prev) {
+      const old = want.get(moduleId);
+
+      want.set(moduleId, {status, prev: old ? old.prev : prev});
+      emit({type: "busy"});
+      clearTimeout(timer);
+      timer = setTimeout(flush, 600);
+    },
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    idle() { return busy() ? new Promise(resolve => { waiters.push(resolve); }) : Promise.resolve(); }
+  };
+
+  progressSavers[nid] = saver;
+  return saver;
 }
 
 /* The same numbers the server would send back, worked out on the page. */
@@ -2501,8 +3071,10 @@ function renderPersonDrawer(holder, d) {
       h("div", {class: "field"}, h("label", {text: label}), control, hint ? h("div", {class: "hint", text: hint}) : null);
 
     const save = h("button", {class: "btn", type: "button"}, "Save changes");
+    const saver = progressSaver(p.nid);
 
     const doSave = async (extra, button) => {
+      await saver.idle();
       setLoading(button, true);
 
       try {
@@ -2530,6 +3102,15 @@ function renderPersonDrawer(holder, d) {
       doSave({trainer: trainer.value, pcTraining: pc.value, state: stateSel.value, reason: reason.value}, save);
     });
 
+    // Save stays dim until every progress tick has reached the sheet.
+    const syncSave = () => {
+      const wait = saver.busy();
+
+      save.disabled = wait;
+      save.classList.toggle("waiting", wait);
+      save.title = wait ? "Wait until the progress is saved" : "";
+    };
+
     sections.push(h("h3", {class: "drawer-h", text: "Update"}));
 
     if (!hub.trainer) {
@@ -2547,8 +3128,9 @@ function renderPersonDrawer(holder, d) {
 
     // Progress
     const progHead = h("h3", {class: "drawer-h", text: "Progress, " + hub.progress.percentage + "%"});
+    const saveState = h("span", {class: "save-state", "aria-live": "polite"});
 
-    sections.push(progHead);
+    sections.push(h("div", {class: "prog-top"}, progHead, saveState));
 
     const progressBox = h("div", {class: "dprog"});
 
@@ -2568,28 +3150,14 @@ function renderPersonDrawer(holder, d) {
 
             check.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-            check.addEventListener("click", async () => {
+            check.addEventListener("click", () => {
               const next = done ? "Not Started" : "Completed";
-              const before = hub.progress;
 
-              // Show the change straight away; undo it if the save fails.
-              hub.progress = localProgress(before, m.id, next);
+              // Show it now; the saver sends it with the others.
+              hub.progress = localProgress(hub.progress, m.id, next);
               drawProgress(hub.progress);
               progHead.textContent = "Progress, " + hub.progress.percentage + "%";
-
-              try {
-                const result = await api({action: "managerProgress", ...adminAuth(), nationalId: p.nid, moduleId: m.id, status: next}, true);
-
-                if (!result.success) throw new Error(result.message);
-
-                loadTeam(true);
-
-              } catch (error) {
-                hub.progress = before;
-                drawProgress(before);
-                progHead.textContent = "Progress, " + before.percentage + "%";
-                toast("Couldn't update. " + error.message, "error");
-              }
+              saver.queue(m.id, next, m.status);
             });
 
             return h("div", {class: "step" + (done ? " done" : "")}, check, h("div", {class: "step-name", text: m.name}));
@@ -2599,6 +3167,31 @@ function renderPersonDrawer(holder, d) {
 
     drawProgress(hub.progress);
     sections.push(progressBox);
+
+    const setStatus = (text, cls) => { saveState.textContent = text; saveState.className = "save-state " + (cls || ""); };
+
+    const unsubscribe = saver.subscribe(event => {
+      if (!holder.isConnected || !progHead.isConnected) { unsubscribe(); return; }
+
+      if (event.type === "busy") { setStatus("Saving…", "busy"); syncSave(); }
+
+      if (event.type === "saved" && !event.more) {
+        hub.progress = event.progress;
+        drawProgress(hub.progress);
+        progHead.textContent = "Progress, " + hub.progress.percentage + "%";
+      }
+
+      if (event.type === "fail") {
+        event.failed.forEach(c => { hub.progress = localProgress(hub.progress, c.moduleId, c.prev); });
+        drawProgress(hub.progress);
+        progHead.textContent = "Progress, " + hub.progress.percentage + "%";
+        toast("Couldn't save " + event.failed.length + (event.failed.length > 1 ? " steps. " : " step. ") + event.message, "error");
+      }
+
+      if (event.type === "idle") { setStatus("All saved", "ok"); syncSave(); }
+    });
+
+    syncSave();
 
   } else {
     sections.push(h("div", {class: "panel", style: "margin-bottom:20px"},
