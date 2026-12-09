@@ -466,10 +466,17 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .list-row p {margin:0;font-size:14px}
 .list-top {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tbl.mini .mk {width:22px;height:22px}
-.lay-bar {display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;position:sticky;top:8px;z-index:6}
-.lay-actions {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.lay-tbl th.lay-c,.lay-tbl td.lay-c {text-align:center;width:110px}
-.lay-tbl input[type=checkbox] {width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
+.ui-bar {position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:18px;z-index:9000;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:16px;background:var(--panel,#0f1b33);border:1px solid var(--line,#2a3a5c);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+body.has-ui-bar {padding-bottom:110px}
+.ui-hint {font-size:14px;opacity:.85}
+.ui-float {position:fixed;z-index:9500;display:flex;gap:4px}
+.ui-float button {display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;border:1px solid var(--line,#2a3a5c);background:#0b1426;color:#e8eefc;font:600 12px/1.2 inherit;cursor:pointer}
+.ui-float button:hover {background:var(--accent,#2f8cf0);border-color:transparent}
+.ui-float button.on {background:#7a2a2a}
+.ui-editing [data-ui],.ui-editing [data-step] {transition:none}
+.overlay.ui-pop {z-index:9800}
+.modal.ui-pop {max-height:calc(100vh - 40px);overflow:auto}
+.ui-pop textarea {min-height:110px}
 .pill.pass {background:rgba(56,160,255,.16);color:#5db4ff;border-color:rgba(56,160,255,.45)}
 .pill.exc {background:rgba(255,176,32,.16);color:#ffb020;border-color:rgba(255,176,32,.45)}
 .exc-field {display:flex;gap:12px;align-items:flex-start;margin:4px 0 14px;cursor:pointer}
@@ -1410,6 +1417,8 @@ function showPage(page) {
 }
 
 function updateWho() {
+  setTimeout(() => { if (typeof uiRefreshBar === "function") uiRefreshBar(); }, 0);
+
   let name = "";
 
   if (state.page === "trainee" && state.trainee) name = state.trainee.trainee.name;
@@ -1694,18 +1703,31 @@ const STEP_INFO = {
   // intro_teams: {page: "Teams", about: "..."},
 };
 
+const stepName = module => stepCfg(module.id).name || module.name;
+const stepHidden = module => !!stepCfg(module.id).hidden;
+
+/* The link the Admin set; "" means the Admin removed it. */
+function stepLink(module) {
+  const c = stepCfg(module.id);
+
+  if (c.link !== undefined) return c.link;
+
+  return module.linkKey ? (LINKS[module.linkKey] || "") : "";
+}
+
 function stepInfo(module) {
   const info = STEP_INFO[module.id] || {};
+  const c = stepCfg(module.id);
 
   return {
-    page: info.page || module.name,
-    about: info.about || "A short note about this step will appear here. Open it, go through it, and your trainer will mark it as done."
+    page: c.page || info.page || stepName(module),
+    about: c.about || info.about || "A short note about this step will appear here. Open it, go through it, and your trainer will mark it as done."
   };
 }
 
 function openStepPopup(module) {
   const info = stepInfo(module);
-  const url = module.linkKey ? safeUrl(LINKS[module.linkKey]) : "";
+  const url = safeUrl(stepLink(module));
   const stage = state.trainee.progress.stages.find(s => s.id === module.stage);
 
   function close() {
@@ -1739,7 +1761,10 @@ function openStepPopup(module) {
 }
 
 function actionFor(module, small = true) {
-  if (!module.linkKey) return h("span", {class: "step-note", text: "Your trainer covers this one"});
+  const c = stepCfg(module.id);
+  const has = module.linkKey ? c.link !== "" : !!c.link;
+
+  if (!has) return h("span", {class: "step-note", text: c.note || "Your trainer covers this one"});
 
   const info = stepInfo(module);
 
@@ -1753,7 +1778,7 @@ function renderUpNext() {
 
   box.replaceChildren();
 
-  const next = progress.modules.find(m => m.status !== "Completed");
+  const next = progress.modules.find(m => m.status !== "Completed" && (ui.edit || !stepHidden(m)));
 
   box.append(h("span", {class: "tag-label", text: next ? "Next up" : "Route complete"}));
 
@@ -1772,7 +1797,7 @@ function renderUpNext() {
       h("span", {class: "chip", text: tagText(stage.tag)}),
       h("span", {text: stage.title})
     ),
-    h("h2", {class: "upnext-title", text: next.name}),
+    h("h2", {class: "upnext-title", text: stepName(next)}),
     h("div", {class: "upnext-actions"},
       actionFor(next, false)
     ),
@@ -1818,7 +1843,7 @@ function renderJourney(animate) {
   box.replaceChildren();
 
   progress.stages.forEach((stage, stageIndex) => {
-    const items = progress.modules.filter(m => m.stage === stage.id);
+    const items = progress.modules.filter(m => m.stage === stage.id && (ui.edit || !stepHidden(m)));
     const done = stage.percentage === 100;
     const open = state.openStages.has(stage.id);
 
@@ -1868,7 +1893,7 @@ function renderJourney(animate) {
       h("span", {class: "sign-in"},
         h("span", {class: "exit-tab", text: tagText(stage.tag)}),
         h("span", {class: "sign-title", text: stage.title}),
-        h("span", {class: "sign-count", style: "--p:" + stage.percentage}, stage.completed + "/" + stage.total),
+        h("span", {class: "sign-count", style: "--p:" + stage.percentage}, items.filter(m => m.status === "Completed").length + "/" + items.length),
         h("span", {class: "chev"}, icon("chev", 20))
       )
     );
@@ -1909,9 +1934,9 @@ function stepRow(module) {
 
   mark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-  return h("div", {class: "step" + (done ? " done" : "")},
+  return h("div", {class: "step" + (done ? " done" : ""), "data-step": module.id, style: stepHidden(module) ? "opacity:.35;outline:2px dashed #ff6b6b" : null},
     mark,
-    h("div", {class: "step-name", text: module.name}),
+    h("div", {class: "step-name", text: stepName(module)}),
     actionFor(module)
   );
 }
@@ -2087,57 +2112,64 @@ function logoutAdmin() {
   showPage("manager");
 }
 
-/* ---------- Layout: what shows in each tab (set by the Admin) ---------- */
+/* ---------- Edit mode: the Admin edits the page itself ---------- */
 
-const STAFF_ROLES = ["Admin", "Supervisor", "Training Member"];
-const ROLE_LABEL = {"Admin": "Admin", "Supervisor": "Supervisor", "Training Member": "Member", "Trainee": "Trainee"};
+const ui = {cfg: {hidden: [], text: {}, steps: {}}, draft: null, edit: false, dirty: false, preview: false};
 
-/* Every item the Admin can show or hide. key = the data-ui name used in the page. */
-const UI_REGISTRY = [
-  {title: "Tabs", roles: STAFF_ROLES, items: [
-    ["tab.people", "Trainees tab"], ["tab.attendance", "Attendance tab"]]},
-  {title: "Trainees tab", roles: STAFF_ROLES, items: [
-    ["people.kpi.total", "Number: Trainees"], ["people.kpi.inTraining", "Number: Active"],
-    ["people.kpi.p", "Number: In production (P)"], ["people.kpi.avg", "Number: Avg progress"],
-    ["people.asks", "Waiting for an answer"], ["people.members", "Members table"],
-    ["people.col.join", "Column: Join Date"], ["people.col.shift", "Column: Shift"], ["people.col.trainer", "Column: Trainer"],
-    ["people.col.pc", "Column: PC Training"], ["people.col.site", "Column: Training Site"], ["people.col.state", "Column: State"],
-    ["people.col.pdate", "Column: P Date"], ["people.col.days", "Column: Days"], ["people.col.progress", "Column: Progress"],
-    ["people.col.notes", "Column: Notes"]]},
-  {title: "Person details (opens from a row)", roles: STAFF_ROLES, items: [
-    ["drawer.info.nid", "National ID"], ["drawer.info.site", "Training Site"], ["drawer.info.pc", "PC Training"],
-    ["drawer.info.pdate", "P Date"], ["drawer.info.days", "Number of Training Days"], ["drawer.info.trainer", "Trainer"],
-    ["drawer.info.hub", "Days in the Hub"], ["drawer.info.email", "Email"], ["drawer.info.phone", "Phone"],
-    ["drawer.update", "Update form (trainer, PC, state)"], ["drawer.progress", "Progress steps"], ["drawer.notes", "Notes"]]},
-  {title: "Attendance tab", roles: STAFF_ROLES, items: [
-    ["attendance.counts", "Count: attended today"], ["attendance.total", "Column: Total"]]},
-  {title: "Staff tab", roles: ["Admin"], items: [
-    ["tab.staff", "Staff tab"],
-    ["staff.kpi.active", "Number: Active"], ["staff.kpi.p", "Number: Reached P"], ["staff.kpi.outcome", "Number: Outcome rate"],
-    ["staff.kpi.days", "Number: Avg days to P"], ["staff.kpi.att", "Number: Attendance"], ["staff.kpi.asks", "Number: Reply needed"],
-    ["staff.kpi.unassigned", "Number: No trainer"], ["staff.strays", "Notice: names missing from Dashboard_Users"],
-    ["staff.export", "Export CSV button"], ["staff.supervisors", "Supervisors cards"], ["staff.trainers", "Trainers table"],
-    ["staff.col.active", "Column: Active"], ["staff.col.p", "Column: P"], ["staff.col.out", "Column: Dropout + Failed"],
-    ["staff.col.outcome", "Column: Outcome"], ["staff.col.days", "Column: Days to P"], ["staff.col.progress", "Column: Progress"],
-    ["staff.col.att", "Column: Attendance 7d"], ["staff.col.asks", "Column: Reply"], ["staff.col.last", "Column: Last note"],
-    ["staff.col.flags", "Column: Flags"]]},
-  {title: "Staff report (opens from a name)", roles: ["Admin"], items: [
-    ["staff.d.kpis", "Numbers"], ["staff.d.chart", "Last 8 weeks chart"], ["staff.d.crew", "Trainers in this shift"],
-    ["staff.d.holding", "Holding now"], ["staff.d.delivered", "Reached P"], ["staff.d.exits", "Dropout and Failed"],
-    ["staff.d.notes", "Notes written"], ["staff.d.csv", "Download CSV button"]]},
-  {title: "Trainee page (what a new hire sees)", roles: ["Trainee"], items: [
-    ["trainee.checkin", "Check-in badge"], ["trainee.road", "Route line"], ["trainee.stat.pct", "Number: Route complete"],
-    ["trainee.stat.steps", "Number: Steps done"], ["trainee.stat.days", "Number: Days attended"], ["trainee.stat.status", "Status and trainer"],
-    ["trainee.upnext", "Next up card"], ["trainee.attendance", "Attendance card"], ["trainee.route", "Your route (all steps)"],
-    ["trainee.stepbtn", "Step buttons (open the page)"]]}
-];
+const uiCur = () => (ui.edit && ui.draft ? ui.draft : ui.cfg);
+const uiHidden = key => uiCur().hidden.includes(key);
+const stepCfg = id => (uiCur().steps || {})[id] || {};
 
-const ui = {hidden: new Set(), saved: new Set(), dirty: false};
+const UI_TEXT_SEL = "h1,h2,h3,th,.l,.tag-label,.sign-title,.step-name,.upnext-title,.group span:first-child,.group:not(.group-btn),.panel-sub,.hint,.section-title,.step-note,.exit-tab,.upnext-hint,.auth p,label,small,.btn,.tabs button,#admin-tabs button,.hero-num span,.legend span,.empty h3,.empty p";
+const UI_SKIP = ".step-name,.step-go,.upnext-title,.upnext-actions,.ui-bar,.ui-float,.ui-pop,.chip,.drawer-head,#hero-greeting,.who,#who,td,.pill,.mini,.note-list,[data-noedit]";
+const uiOrig = new WeakMap();
 
-const uiKey = (key, role) => key + ":" + role;
-const uiHidden = key => ui.hidden.has(uiKey(key, admin.role || "")) ;
+const uiEditable = text => text.length > 1 && text.length <= 140 && !/\d/.test(text);
 
-/* One style tag hides everything the current role shouldn't see. */
+/* The first plain text piece inside an element (icons and buttons stay as they are). */
+function uiTextNode(el) {
+  if (el.closest(UI_SKIP)) return null;
+
+  for (const node of el.childNodes) {
+    if (node.nodeType !== 3) continue;
+
+    const text = (uiOrig.get(node) || node.nodeValue).trim();
+
+    if (uiEditable(text)) return node;
+  }
+
+  return null;
+}
+
+/* Swaps every known text for the text the Admin chose. Runs after each change to the page. */
+let uiBusy = false;
+
+function uiTextPass(root) {
+  if (uiBusy) return;
+  uiBusy = true;
+
+  try {
+    const map = uiCur().text;
+
+    (root || document).querySelectorAll(UI_TEXT_SEL).forEach(el => {
+      const node = uiTextNode(el);
+
+      if (!node) return;
+
+      if (!uiOrig.has(node)) uiOrig.set(node, node.nodeValue);
+
+      const orig = uiOrig.get(node);
+      const key = orig.trim();
+      const want = map[key] !== undefined ? orig.replace(key, map[key]) : orig;
+
+      if (node.nodeValue !== want) node.nodeValue = want;
+    });
+  } finally {
+    uiBusy = false;
+  }
+}
+
+/* Hides what the Admin hid; in edit mode it stays visible but dimmed. */
 function uiApply() {
   let style = document.getElementById("ui-style");
 
@@ -2147,115 +2179,275 @@ function uiApply() {
     document.head.append(style);
   }
 
-  const rules = [];
+  style.textContent = uiCur().hidden
+    .map(key => '[data-ui="' + key + '"]' + (ui.edit ? "{opacity:.35;outline:2px dashed #ff6b6b;outline-offset:2px}" : "{display:none!important}"))
+    .join("\n");
 
-  ui.hidden.forEach(entry => {
-    const i = entry.lastIndexOf(":");
-    const key = entry.slice(0, i), role = entry.slice(i + 1);
-
-    if (role === "Trainee" || role === admin.role) rules.push('[data-ui="' + key + '"]{display:none!important}');
-  });
-
-  style.textContent = rules.join("\n");
+  uiTextPass();
 }
 
-function uiSetFrom(list) {
-  ui.hidden = new Set(list);
-  ui.saved = new Set(list);
-  ui.dirty = false;
+new MutationObserver(() => uiTextPass()).observe(document.body, {childList: true, subtree: true});
+
+function uiSetConfig(cfg) {
+  ui.cfg = {hidden: cfg.hidden || [], text: cfg.text || {}, steps: cfg.steps || {}};
   uiApply();
 }
 
 async function loadUiConfig() {
   try {
-    const cached = JSON.parse(localStorage.getItem("meti_ui") || "[]");
+    const cached = JSON.parse(localStorage.getItem("meti_ui2") || "null");
 
-    if (Array.isArray(cached)) uiSetFrom(cached);
+    if (cached) uiSetConfig(cached);
   } catch (e) { /* no cache */ }
 
   try {
     const result = await api({action: "uiConfig"}, true);
 
     if (result.success) {
-      uiSetFrom(result.hidden);
-      try { localStorage.setItem("meti_ui", JSON.stringify(result.hidden)); } catch (e) { /* ignore */ }
-      if (typeof renderAdminTabs === "function" && admin.signedIn) { renderAdminTabs(); }
+      uiSetConfig(result.config);
+      try { localStorage.setItem("meti_ui2", JSON.stringify(result.config)); } catch (e) { /* ignore */ }
+
+      if (admin.signedIn) renderAdminTabs();
+      if (state.trainee) renderTrainee();
     }
   } catch (e) { /* keep the cached layout */ }
 }
 
-function layoutPanel() {
-  const body = h("div", {class: "stack"});
-  const saveBtn = h("button", {class: "btn", type: "button"}, "Save layout");
-  const state = h("span", {class: "save-state"});
+/* ----- the bar at the bottom ----- */
 
-  const sync = () => {
-    const changed = ui.hidden.size !== ui.saved.size || [...ui.hidden].some(x => !ui.saved.has(x));
+const uiBar = h("div", {class: "ui-bar hidden"});
+const uiFloat = h("div", {class: "ui-float hidden"});
 
-    ui.dirty = changed;
-    saveBtn.disabled = !changed;
-    saveBtn.classList.toggle("waiting", !changed);
-    state.textContent = changed ? "Unsaved changes" : "All saved";
-    state.className = "save-state " + (changed ? "busy" : "ok");
-  };
+document.body.append(uiBar, uiFloat);
 
-  UI_REGISTRY.forEach(group => {
-    const head = h("tr", {}, h("th", {text: "Show this"}), ...group.roles.map(r => h("th", {class: "lay-c", text: ROLE_LABEL[r]})));
+function uiRefreshBar() {
+  const isAdmin = admin.signedIn && admin.role === "Admin";
 
-    const rows = group.items.map(([key, label]) =>
-      h("tr", {}, h("td", {text: label}),
-        ...group.roles.map(role => {
-          const entry = uiKey(key, role);
-          const box = h("input", {type: "checkbox", "aria-label": label + " for " + ROLE_LABEL[role], checked: !ui.hidden.has(entry)});
+  uiBar.classList.toggle("hidden", !isAdmin);
+  document.body.classList.toggle("has-ui-bar", isAdmin);
+  uiBar.replaceChildren();
 
-          box.addEventListener("change", () => {
-            if (box.checked) ui.hidden.delete(entry); else ui.hidden.add(entry);
-            uiApply();
-            sync();
-          });
+  if (!isAdmin) { if (ui.edit) uiStopEdit(true); return; }
 
-          return h("td", {class: "lay-c"}, box);
-        })));
+  if (!ui.edit) {
+    uiBar.append(h("button", {class: "btn", type: "button", onclick: uiStartEdit}, icon("grid", 16), "Edit this page"));
+    return;
+  }
 
-    body.append(h("section", {class: "panel"},
-      h("h2", {text: group.title}),
-      h("div", {class: "table-wrap"}, h("table", {class: "tbl lay-tbl"}, h("thead", {}, head), h("tbody", {}, rows)))));
-  });
+  const save = h("button", {class: "btn", type: "button", disabled: !ui.dirty, onclick: uiSave}, "Save");
 
-  saveBtn.addEventListener("click", async () => {
-    setLoading(saveBtn, true);
+  uiBar.append(
+    h("span", {class: "ui-hint", text: "Editing. Point at any text to change it, or at a section to hide it."}),
+    h("button", {class: "btn ghost", type: "button", onclick: uiResetAll}, "Reset all"),
+    h("button", {class: "btn ghost", type: "button", onclick: () => uiStopEdit(false)}, ui.dirty ? "Discard" : "Done"),
+    save);
+}
 
+async function uiStartEdit() {
+  if (state.page === "trainee" && !state.trainee) {
     try {
-      const result = await api({action: "uiConfigSave", ...adminAuth(), hidden: [...ui.hidden]});
+      const result = await api({action: "traineePreview", ...adminAuth()});
 
       if (!result.success) throw new Error(result.message);
 
-      uiSetFrom(result.hidden);
-      try { localStorage.setItem("meti_ui", JSON.stringify(result.hidden)); } catch (e) { /* ignore */ }
-      toast("Layout saved.");
-
+      ui.preview = true;
+      openTrainee(result, "preview");
     } catch (error) {
-      toast("Couldn't save. " + error.message, "error");
-    } finally {
-      setLoading(saveBtn, false, "Save layout");
-      sync();
+      toast("Couldn't open the trainee page. " + error.message, "error");
+      return;
     }
+  }
+
+  ui.edit = true;
+  ui.dirty = false;
+  ui.draft = JSON.parse(JSON.stringify(ui.cfg));
+  document.body.classList.add("ui-editing");
+  uiApply();
+  uiRefreshBar();
+}
+
+function uiStopEdit(silent) {
+  ui.edit = false;
+  ui.draft = null;
+  ui.dirty = false;
+  document.body.classList.remove("ui-editing");
+  uiFloat.classList.add("hidden");
+  uiApply();
+  if (ui.preview) { ui.preview = false; logout(); }
+  if (admin.signedIn) renderAdminTabs();
+  if (state.trainee) renderTrainee();
+  if (!silent) uiRefreshBar();
+}
+
+function uiChanged() {
+  ui.dirty = true;
+  uiApply();
+  if (admin.signedIn) renderAdminTabs();
+  if (state.trainee) renderTrainee();
+  uiRefreshBar();
+}
+
+async function uiSave() {
+  try {
+    const result = await api({action: "uiConfigSave", ...adminAuth(), config: ui.draft});
+
+    if (!result.success) throw new Error(result.message);
+
+    uiSetConfig(result.config);
+    try { localStorage.setItem("meti_ui2", JSON.stringify(result.config)); } catch (e) { /* ignore */ }
+    toast("Saved. Everyone sees the new page now.");
+    uiStopEdit(false);
+
+  } catch (error) {
+    toast("Couldn't save. " + error.message, "error");
+  }
+}
+
+function uiResetAll() {
+  if (!confirm("Put every title, link and hidden section back to the original?")) return;
+
+  ui.draft = {hidden: [], text: {}, steps: {}};
+  uiChanged();
+}
+
+/* ----- hover: pencil, eye, and step editor ----- */
+
+let uiAnchor = null;
+
+document.addEventListener("mouseover", event => {
+  if (!ui.edit) return;
+
+  const t = event.target;
+
+  if (!(t instanceof Element) || t.closest(".ui-bar,.ui-float,.ui-pop")) return;
+
+  const stepEl = t.closest("[data-step]");
+  const hideEl = t.closest("[data-ui]");
+  let textEl = t.closest(UI_TEXT_SEL);
+
+  while (textEl && !uiTextNode(textEl)) textEl = textEl.parentElement && textEl.parentElement.closest(UI_TEXT_SEL);
+
+  const anchor = textEl || stepEl || hideEl;
+
+  if (!anchor) return;
+  if (anchor === uiAnchor) return;
+
+  uiAnchor = anchor;
+
+  const rect = anchor.getBoundingClientRect();
+  const buttons = [];
+
+  if (textEl) buttons.push(h("button", {type: "button", title: "Change this text", onclick: () => uiEditText(textEl)}, icon("info", 14), "Text"));
+  if (stepEl) buttons.push(h("button", {type: "button", title: "Name, link and popup of this step", onclick: () => uiEditStep(stepEl.dataset.step)}, icon("link", 14), "Step"));
+  if (hideEl && !(stepEl && !stepEl.contains(hideEl))) {
+    const key = hideEl.dataset.ui;
+    const off = uiHidden(key);
+
+    buttons.push(h("button", {type: "button", class: off ? "on" : "", title: off ? "Show it again" : "Hide it for everyone", onclick: () => {
+      const hidden = ui.draft.hidden;
+
+      if (off) hidden.splice(hidden.indexOf(key), 1); else hidden.push(key);
+      uiAnchor = null;
+      uiFloat.classList.add("hidden");
+      uiChanged();
+    }}, icon(off ? "check" : "x", 14), off ? "Show again" : (hideEl.tagName === "TH" ? "Hide column" : "Hide section")));
+  }
+
+  uiFloat.replaceChildren(...buttons);
+  uiFloat.classList.remove("hidden");
+
+  const width = uiFloat.offsetWidth || 120;
+
+  uiFloat.style.top = Math.max(4, rect.top - 30) + "px";
+  uiFloat.style.left = Math.max(4, Math.min(window.innerWidth - width - 4, rect.right - width)) + "px";
+});
+
+window.addEventListener("scroll", () => { uiAnchor = null; uiFloat.classList.add("hidden"); }, true);
+
+function uiPopup(title, body, onApply, extra) {
+  const apply = h("button", {class: "btn", type: "button"}, "Apply");
+  const cancel = h("button", {class: "btn ghost", type: "button"}, "Cancel");
+  const pop = h("div", {class: "modal ui-pop", role: "dialog", "aria-modal": "true"},
+    h("h2", {text: title}), ...body, h("div", {class: "modal-actions"}, ...(extra || []), cancel, apply));
+  const overlay = h("div", {class: "overlay ui-pop"}, pop);
+  const close = () => overlay.remove();
+
+  cancel.addEventListener("click", close);
+  overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+  apply.addEventListener("click", () => { if (onApply() !== false) close(); });
+  $("overlay-root").append(overlay);
+
+  const first = pop.querySelector("input,textarea");
+
+  if (first) { first.focus(); first.select && first.select(); }
+}
+
+const uiField = (label, control, hint) =>
+  h("div", {class: "field"}, h("label", {text: label}), control, hint ? h("div", {class: "hint", text: hint}) : null);
+
+function uiEditText(el) {
+  const node = uiTextNode(el);
+
+  if (!node) return;
+
+  const orig = (uiOrig.get(node) || node.nodeValue).trim();
+  const input = h("input", {value: uiCur().text[orig] !== undefined ? uiCur().text[orig] : orig, maxlength: "140"});
+  const restore = h("button", {class: "btn ghost", type: "button", onclick: () => {
+    delete ui.draft.text[orig];
+    document.querySelector(".overlay.ui-pop")?.remove();
+    uiChanged();
+  }}, "Back to original");
+
+  uiPopup("Change this text", [
+    uiField("Text", input, "Original: " + orig + ". The same words change everywhere on the page.")
+  ], () => {
+    const v = input.value.trim();
+
+    if (!v) { toast("Write something first.", "error"); return false; }
+
+    if (v === orig) delete ui.draft.text[orig]; else ui.draft.text[orig] = v;
+    uiChanged();
+  }, [restore]);
+
+  input.addEventListener("keydown", e => { if (e.key === "Enter") document.querySelector(".ui-pop .btn:not(.ghost)").click(); });
+}
+
+function uiEditStep(id) {
+  const m = (state.trainee ? state.trainee.progress.modules : []).find(x => x.id === id);
+
+  if (!m) return;
+
+  const c = stepCfg(id);
+  const name = h("input", {value: c.name !== undefined ? c.name : m.name, maxlength: "200"});
+  const page = h("input", {value: c.page || "", placeholder: m.name, maxlength: "200"});
+  const link = h("input", {type: "url", value: c.link !== undefined ? c.link : (LINKS[m.linkKey] || ""), placeholder: "https://…"});
+  const about = h("textarea", {maxlength: "1500", placeholder: "What the person will find there"}, c.about || "");
+  const note = h("input", {value: c.note || "", placeholder: "Your trainer covers this one", maxlength: "200"});
+  const hide = h("input", {type: "checkbox", checked: !!c.hidden});
+
+  uiPopup("Edit step: " + m.name, [
+    uiField("Step name", name),
+    uiField("Link", link, "Leave it empty to remove the link and its button."),
+    uiField("Name inside the button", page, "The button says: Click here to go to the ___ page."),
+    uiField("Popup text", about, "Shown when the trainee presses the button."),
+    uiField("Text when there is no link", note),
+    h("label", {class: "exc-field"}, hide, h("span", {}, h("b", {text: "Hide this step from trainees"})))
+  ], () => {
+    const out = {};
+    const url = link.value.trim();
+
+    if (url && !/^https?:\/\//i.test(url)) { toast("The link must start with http:// or https://", "error"); return false; }
+
+    if (name.value.trim() && name.value.trim() !== m.name) out.name = name.value.trim();
+    if (page.value.trim()) out.page = page.value.trim();
+    if (about.value.trim()) out.about = about.value.trim();
+    if (note.value.trim()) out.note = note.value.trim();
+    if (url !== (LINKS[m.linkKey] || "")) out.link = url;
+    if (hide.checked) out.hidden = true;
+
+    if (Object.keys(out).length) ui.draft.steps[id] = out; else delete ui.draft.steps[id];
+    uiChanged();
   });
-
-  const reset = h("button", {class: "btn ghost", type: "button", onclick: () => {
-    ui.hidden = new Set();
-    uiApply();
-    renderAdminPanel();
-  }}, "Show everything");
-
-  const bar = h("div", {class: "panel lay-bar"},
-    h("div", {}, h("b", {text: "Choose what each role sees"}),
-      h("p", {class: "muted", style: "margin:4px 0 0;font-size:14px", text: "Untick to hide. You see the effect for your own role at once; other roles get it after you save. This changes what the page shows, not what each role is allowed to read."})),
-    h("div", {class: "lay-actions"}, state, reset, saveBtn));
-
-  sync();
-
-  return h("div", {class: "stack"}, bar, body);
 }
 
 loadUiConfig();
@@ -2266,15 +2458,15 @@ function renderAdminTabs() {
     ["attendance", "Attendance", "calendar"]
   ];
 
-  if (admin.canManage) tabs.push(["staff", "Staff", "chart"], ["admins", "Users", "shield"], ["layout", "Layout", "grid"]);
+  if (admin.canManage) tabs.push(["staff", "Staff", "chart"], ["admins", "Users", "shield"]);
 
-  const visible = tabs.filter(([id]) => !uiHidden("tab." + id));
+  const visible = tabs.filter(([id]) => ui.edit || !uiHidden("tab." + id));
 
   if (!visible.some(([id]) => id === admin.tab) && visible.length) { admin.tab = visible[0][0]; renderAdminPanel(); }
 
   $("admin-tabs").replaceChildren(...visible.map(([id, label, ic]) =>
     h("button", {
-      type: "button", role: "tab", class: admin.tab === id ? "active" : "",
+      type: "button", role: "tab", class: admin.tab === id ? "active" : "", "data-ui": "tab." + id,
       "aria-selected": String(admin.tab === id),
       onclick: () => { admin.tab = id; renderAdminTabs(); renderAdminPanel(); }
     }, icon(ic, 17), label)
@@ -2287,7 +2479,6 @@ function renderAdminPanel() {
     people: teamPanel,
     attendance: attendancePanel,
     staff: staffPanel,
-    layout: layoutPanel,
     admins: usersPanel
   };
 
