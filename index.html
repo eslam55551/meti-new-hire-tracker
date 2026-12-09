@@ -466,6 +466,23 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .list-row p {margin:0;font-size:14px}
 .list-top {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tbl.mini .mk {width:22px;height:22px}
+.lay-bar {display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;position:sticky;top:8px;z-index:6}
+.lay-actions {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.lay-tbl th.lay-c,.lay-tbl td.lay-c {text-align:center;width:110px}
+.lay-tbl input[type=checkbox] {width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
+.pill.pass {background:rgba(56,160,255,.16);color:#5db4ff;border-color:rgba(56,160,255,.45)}
+.pill.exc {background:rgba(255,176,32,.16);color:#ffb020;border-color:rgba(255,176,32,.45)}
+.exc-field {display:flex;gap:12px;align-items:flex-start;margin:4px 0 14px;cursor:pointer}
+.exc-field input {width:20px;height:20px;margin-top:2px;accent-color:#ffb020}
+.exc-field span {display:flex;flex-direction:column;gap:2px}
+.exc-field small {opacity:.7}
+.dropgroup {margin:2px 0 6px}
+.group-btn {display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.group-count {margin-left:auto;font-size:12px;opacity:.75}
+.group-btn .chev {transition:transform .2s}
+.dropgroup.open .group-btn .chev {transform:rotate(180deg)}
+.dropgroup-body {display:none}
+.dropgroup.open .dropgroup-body {display:block}
 .att-top {display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .att-h {margin:0 0 4px;font-size:22px}
 .att-shift {margin-bottom:18px;padding-bottom:8px}
@@ -809,26 +826,26 @@ td {padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
         <h1 id="hero-greeting"></h1>
         <div class="hero-meta" id="hero-meta"></div>
       </div>
-      <div class="checkin" id="hero-checkin"></div>
+      <div class="checkin" id="hero-checkin" data-ui="trainee.checkin"></div>
     </div>
 
-    <div id="road-slot"></div>
+    <div id="road-slot" data-ui="trainee.road"></div>
 
     <div class="hero-nums">
-      <div class="hero-num"><div class="n lane" id="hn-pct">0%</div><div class="l">Route complete</div></div>
-      <div class="hero-num"><div class="n" id="hn-steps">0</div><div class="l" id="hn-steps-l">Steps done</div></div>
-      <div class="hero-num"><div class="n" id="hn-days">0</div><div class="l">Days attended</div></div>
-      <div class="hero-num"><div class="n sm" id="hn-status">In Training</div><div class="l" id="hn-trainer">Trainer not assigned yet</div></div>
+      <div class="hero-num" data-ui="trainee.stat.pct"><div class="n lane" id="hn-pct">0%</div><div class="l">Route complete</div></div>
+      <div class="hero-num" data-ui="trainee.stat.steps"><div class="n" id="hn-steps">0</div><div class="l" id="hn-steps-l">Steps done</div></div>
+      <div class="hero-num" data-ui="trainee.stat.days"><div class="n" id="hn-days">0</div><div class="l">Days attended</div></div>
+      <div class="hero-num" data-ui="trainee.stat.status"><div class="n sm" id="hn-status">In Training</div><div class="l" id="hn-trainer">Trainer not assigned yet</div></div>
     </div>
   </div>
 
   <div class="row-2">
-    <div class="panel upnext bracketed" id="upnext"></div>
-    <div class="panel" id="attendance-card"></div>
+    <div class="panel upnext bracketed" id="upnext" data-ui="trainee.upnext"></div>
+    <div class="panel" id="attendance-card" data-ui="trainee.attendance"></div>
   </div>
 
-  <h2 class="section-title">Your route</h2>
-  <div id="journey"></div>
+  <h2 class="section-title" data-ui="trainee.route">Your route</h2>
+  <div id="journey" data-ui="trainee.route"></div>
 
 </section>
 
@@ -917,6 +934,9 @@ const LINKS = {
   p3_tasks: ""
 };
 
+/* Groups shown as a closed drop-down inside their stage. */
+const DROPDOWN_GROUPS = ["Welcome to METI"];
+
 const FINAL_STATUSES = ["In Training", "Completed", "Needs Retraining", "Ready for Production"];
 const SITES = ["Nasr City", "Sant Fatima", "El Montazah"];
 
@@ -929,6 +949,7 @@ const state = {
   trainers: [],
   id: "",
   openStages: new Set(),
+  openGroups: new Set(),
   saveSeq: 0,
   roadRefs: null
 };
@@ -1722,7 +1743,7 @@ function actionFor(module, small = true) {
 
   const info = stepInfo(module);
 
-  return h("button", {class: "btn ghost step-go" + (small ? " sm" : ""), type: "button", onclick: () => openStepPopup(module)},
+  return h("button", {class: "btn ghost step-go" + (small ? " sm" : ""), "data-ui": "trainee.stepbtn", type: "button", onclick: () => openStepPopup(module)},
     icon("link", 15), "Click here to go to the " + info.page + " page");
 }
 
@@ -1803,12 +1824,39 @@ function renderJourney(animate) {
 
     const rows = [];
     let lastGroup = null;
+    let dropBody = null;
 
     items.forEach(module => {
-      if (module.group && module.group !== lastGroup) rows.push(h("div", {class: "group", text: module.group}));
+      if (module.group && module.group !== lastGroup) {
+        if (DROPDOWN_GROUPS.includes(module.group)) {
+          const members = items.filter(m => m.group === module.group);
+          const doneCount = members.filter(m => m.status === "Completed").length;
+          const key = stage.id + "|" + module.group;
+          const isOpen = state.openGroups.has(key);
+          const wrap = h("div", {class: "dropgroup" + (isOpen ? " open" : "")});
+          const head = h("button", {class: "group group-btn", type: "button", "aria-expanded": String(isOpen)},
+            h("span", {text: module.group}),
+            h("span", {class: "group-count", text: doneCount + "/" + members.length}),
+            h("span", {class: "chev"}, icon("chev", 16)));
+
+          dropBody = h("div", {class: "dropgroup-body"});
+          head.addEventListener("click", () => {
+            const nowOpen = !wrap.classList.contains("open");
+
+            wrap.classList.toggle("open", nowOpen);
+            head.setAttribute("aria-expanded", String(nowOpen));
+            if (nowOpen) state.openGroups.add(key); else state.openGroups.delete(key);
+          });
+          wrap.append(head, dropBody);
+          rows.push(wrap);
+        } else {
+          dropBody = null;
+          rows.push(h("div", {class: "group", text: module.group}));
+        }
+      }
 
       lastGroup = module.group;
-      rows.push(stepRow(module));
+      (dropBody && DROPDOWN_GROUPS.includes(module.group) ? dropBody : {append: x => rows.push(x)}).append(stepRow(module));
     });
 
     const stageEl = h("section", {
@@ -1941,6 +1989,7 @@ $("admin-form").addEventListener("submit", async event => {
     $("admin-login").classList.add("hidden");
     $("admin-dash").classList.remove("hidden");
 
+    uiApply();
     renderAdminTabs();
     renderAdminPanel();
     updateWho();
@@ -2038,15 +2087,192 @@ function logoutAdmin() {
   showPage("manager");
 }
 
+/* ---------- Layout: what shows in each tab (set by the Admin) ---------- */
+
+const STAFF_ROLES = ["Admin", "Supervisor", "Training Member"];
+const ROLE_LABEL = {"Admin": "Admin", "Supervisor": "Supervisor", "Training Member": "Member", "Trainee": "Trainee"};
+
+/* Every item the Admin can show or hide. key = the data-ui name used in the page. */
+const UI_REGISTRY = [
+  {title: "Tabs", roles: STAFF_ROLES, items: [
+    ["tab.people", "Trainees tab"], ["tab.attendance", "Attendance tab"]]},
+  {title: "Trainees tab", roles: STAFF_ROLES, items: [
+    ["people.kpi.total", "Number: Trainees"], ["people.kpi.inTraining", "Number: Active"],
+    ["people.kpi.p", "Number: In production (P)"], ["people.kpi.avg", "Number: Avg progress"],
+    ["people.asks", "Waiting for an answer"], ["people.members", "Members table"],
+    ["people.col.join", "Column: Join Date"], ["people.col.shift", "Column: Shift"], ["people.col.trainer", "Column: Trainer"],
+    ["people.col.pc", "Column: PC Training"], ["people.col.site", "Column: Training Site"], ["people.col.state", "Column: State"],
+    ["people.col.pdate", "Column: P Date"], ["people.col.days", "Column: Days"], ["people.col.progress", "Column: Progress"],
+    ["people.col.notes", "Column: Notes"]]},
+  {title: "Person details (opens from a row)", roles: STAFF_ROLES, items: [
+    ["drawer.info.nid", "National ID"], ["drawer.info.site", "Training Site"], ["drawer.info.pc", "PC Training"],
+    ["drawer.info.pdate", "P Date"], ["drawer.info.days", "Number of Training Days"], ["drawer.info.trainer", "Trainer"],
+    ["drawer.info.hub", "Days in the Hub"], ["drawer.info.email", "Email"], ["drawer.info.phone", "Phone"],
+    ["drawer.update", "Update form (trainer, PC, state)"], ["drawer.progress", "Progress steps"], ["drawer.notes", "Notes"]]},
+  {title: "Attendance tab", roles: STAFF_ROLES, items: [
+    ["attendance.counts", "Count: attended today"], ["attendance.total", "Column: Total"]]},
+  {title: "Staff tab", roles: ["Admin"], items: [
+    ["tab.staff", "Staff tab"],
+    ["staff.kpi.active", "Number: Active"], ["staff.kpi.p", "Number: Reached P"], ["staff.kpi.outcome", "Number: Outcome rate"],
+    ["staff.kpi.days", "Number: Avg days to P"], ["staff.kpi.att", "Number: Attendance"], ["staff.kpi.asks", "Number: Reply needed"],
+    ["staff.kpi.unassigned", "Number: No trainer"], ["staff.strays", "Notice: names missing from Dashboard_Users"],
+    ["staff.export", "Export CSV button"], ["staff.supervisors", "Supervisors cards"], ["staff.trainers", "Trainers table"],
+    ["staff.col.active", "Column: Active"], ["staff.col.p", "Column: P"], ["staff.col.out", "Column: Dropout + Failed"],
+    ["staff.col.outcome", "Column: Outcome"], ["staff.col.days", "Column: Days to P"], ["staff.col.progress", "Column: Progress"],
+    ["staff.col.att", "Column: Attendance 7d"], ["staff.col.asks", "Column: Reply"], ["staff.col.last", "Column: Last note"],
+    ["staff.col.flags", "Column: Flags"]]},
+  {title: "Staff report (opens from a name)", roles: ["Admin"], items: [
+    ["staff.d.kpis", "Numbers"], ["staff.d.chart", "Last 8 weeks chart"], ["staff.d.crew", "Trainers in this shift"],
+    ["staff.d.holding", "Holding now"], ["staff.d.delivered", "Reached P"], ["staff.d.exits", "Dropout and Failed"],
+    ["staff.d.notes", "Notes written"], ["staff.d.csv", "Download CSV button"]]},
+  {title: "Trainee page (what a new hire sees)", roles: ["Trainee"], items: [
+    ["trainee.checkin", "Check-in badge"], ["trainee.road", "Route line"], ["trainee.stat.pct", "Number: Route complete"],
+    ["trainee.stat.steps", "Number: Steps done"], ["trainee.stat.days", "Number: Days attended"], ["trainee.stat.status", "Status and trainer"],
+    ["trainee.upnext", "Next up card"], ["trainee.attendance", "Attendance card"], ["trainee.route", "Your route (all steps)"],
+    ["trainee.stepbtn", "Step buttons (open the page)"]]}
+];
+
+const ui = {hidden: new Set(), saved: new Set(), dirty: false};
+
+const uiKey = (key, role) => key + ":" + role;
+const uiHidden = key => ui.hidden.has(uiKey(key, admin.role || "")) ;
+
+/* One style tag hides everything the current role shouldn't see. */
+function uiApply() {
+  let style = document.getElementById("ui-style");
+
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "ui-style";
+    document.head.append(style);
+  }
+
+  const rules = [];
+
+  ui.hidden.forEach(entry => {
+    const i = entry.lastIndexOf(":");
+    const key = entry.slice(0, i), role = entry.slice(i + 1);
+
+    if (role === "Trainee" || role === admin.role) rules.push('[data-ui="' + key + '"]{display:none!important}');
+  });
+
+  style.textContent = rules.join("\n");
+}
+
+function uiSetFrom(list) {
+  ui.hidden = new Set(list);
+  ui.saved = new Set(list);
+  ui.dirty = false;
+  uiApply();
+}
+
+async function loadUiConfig() {
+  try {
+    const cached = JSON.parse(localStorage.getItem("meti_ui") || "[]");
+
+    if (Array.isArray(cached)) uiSetFrom(cached);
+  } catch (e) { /* no cache */ }
+
+  try {
+    const result = await api({action: "uiConfig"}, true);
+
+    if (result.success) {
+      uiSetFrom(result.hidden);
+      try { localStorage.setItem("meti_ui", JSON.stringify(result.hidden)); } catch (e) { /* ignore */ }
+      if (typeof renderAdminTabs === "function" && admin.signedIn) { renderAdminTabs(); }
+    }
+  } catch (e) { /* keep the cached layout */ }
+}
+
+function layoutPanel() {
+  const body = h("div", {class: "stack"});
+  const saveBtn = h("button", {class: "btn", type: "button"}, "Save layout");
+  const state = h("span", {class: "save-state"});
+
+  const sync = () => {
+    const changed = ui.hidden.size !== ui.saved.size || [...ui.hidden].some(x => !ui.saved.has(x));
+
+    ui.dirty = changed;
+    saveBtn.disabled = !changed;
+    saveBtn.classList.toggle("waiting", !changed);
+    state.textContent = changed ? "Unsaved changes" : "All saved";
+    state.className = "save-state " + (changed ? "busy" : "ok");
+  };
+
+  UI_REGISTRY.forEach(group => {
+    const head = h("tr", {}, h("th", {text: "Show this"}), ...group.roles.map(r => h("th", {class: "lay-c", text: ROLE_LABEL[r]})));
+
+    const rows = group.items.map(([key, label]) =>
+      h("tr", {}, h("td", {text: label}),
+        ...group.roles.map(role => {
+          const entry = uiKey(key, role);
+          const box = h("input", {type: "checkbox", "aria-label": label + " for " + ROLE_LABEL[role], checked: !ui.hidden.has(entry)});
+
+          box.addEventListener("change", () => {
+            if (box.checked) ui.hidden.delete(entry); else ui.hidden.add(entry);
+            uiApply();
+            sync();
+          });
+
+          return h("td", {class: "lay-c"}, box);
+        })));
+
+    body.append(h("section", {class: "panel"},
+      h("h2", {text: group.title}),
+      h("div", {class: "table-wrap"}, h("table", {class: "tbl lay-tbl"}, h("thead", {}, head), h("tbody", {}, rows)))));
+  });
+
+  saveBtn.addEventListener("click", async () => {
+    setLoading(saveBtn, true);
+
+    try {
+      const result = await api({action: "uiConfigSave", ...adminAuth(), hidden: [...ui.hidden]});
+
+      if (!result.success) throw new Error(result.message);
+
+      uiSetFrom(result.hidden);
+      try { localStorage.setItem("meti_ui", JSON.stringify(result.hidden)); } catch (e) { /* ignore */ }
+      toast("Layout saved.");
+
+    } catch (error) {
+      toast("Couldn't save. " + error.message, "error");
+    } finally {
+      setLoading(saveBtn, false, "Save layout");
+      sync();
+    }
+  });
+
+  const reset = h("button", {class: "btn ghost", type: "button", onclick: () => {
+    ui.hidden = new Set();
+    uiApply();
+    renderAdminPanel();
+  }}, "Show everything");
+
+  const bar = h("div", {class: "panel lay-bar"},
+    h("div", {}, h("b", {text: "Choose what each role sees"}),
+      h("p", {class: "muted", style: "margin:4px 0 0;font-size:14px", text: "Untick to hide. You see the effect for your own role at once; other roles get it after you save. This changes what the page shows, not what each role is allowed to read."})),
+    h("div", {class: "lay-actions"}, state, reset, saveBtn));
+
+  sync();
+
+  return h("div", {class: "stack"}, bar, body);
+}
+
+loadUiConfig();
+
 function renderAdminTabs() {
   const tabs = [
     ["people", "Trainees", "users"],
     ["attendance", "Attendance", "calendar"]
   ];
 
-  if (admin.canManage) tabs.push(["staff", "Staff", "chart"], ["admins", "Users", "shield"]);
+  if (admin.canManage) tabs.push(["staff", "Staff", "chart"], ["admins", "Users", "shield"], ["layout", "Layout", "grid"]);
 
-  $("admin-tabs").replaceChildren(...tabs.map(([id, label, ic]) =>
+  const visible = tabs.filter(([id]) => !uiHidden("tab." + id));
+
+  if (!visible.some(([id]) => id === admin.tab) && visible.length) { admin.tab = visible[0][0]; renderAdminPanel(); }
+
+  $("admin-tabs").replaceChildren(...visible.map(([id, label, ic]) =>
     h("button", {
       type: "button", role: "tab", class: admin.tab === id ? "active" : "",
       "aria-selected": String(admin.tab === id),
@@ -2061,6 +2287,7 @@ function renderAdminPanel() {
     people: teamPanel,
     attendance: attendancePanel,
     staff: staffPanel,
+    layout: layoutPanel,
     admins: usersPanel
   };
 
@@ -2105,6 +2332,7 @@ function fillSelect(select, firstLabel, values, current) {
 /* ---------- Staff reports (Admin only) ---------- */
 
 const staff = {period: "all", shift: "", q: "", sort: "active", dir: -1, data: null, seq: 0};
+const STAFF_COLS = {active: "staff.col.active", p: "staff.col.p", out: "staff.col.out", outcomeRate: "staff.col.outcome", avgDaysToP: "staff.col.days", avgProgress: "staff.col.progress", att7: "staff.col.att", asks: "staff.col.asks", lastNote: "staff.col.last"};
 const STAFF_PERIODS = [["all", "All time"], ["30", "Last 30 days"], ["7", "Last 7 days"]];
 
 function downloadCsv(filename, rows) {
@@ -2165,7 +2393,7 @@ function staffPanel() {
     h("div", {class: "panel filters"},
       h("div", {class: "toolbar"},
         periods, h("div", {class: "grow"}, search), shiftSel,
-        h("button", {class: "btn ghost sm", type: "button", onclick: () => exportStaffCsv()}, icon("arrow", 15), "Export CSV"),
+        h("button", {class: "btn ghost sm", type: "button", "data-ui": "staff.export", onclick: () => exportStaffCsv()}, icon("arrow", 15), "Export CSV"),
         h("button", {class: "btn ghost sm", type: "button", onclick: () => loadStaff()}, icon("refresh", 15), "Refresh"))),
     h("div", {id: "st-body", class: "stack"}));
 }
@@ -2212,30 +2440,30 @@ function exportStaffCsv() {
 
   if (!d) return;
 
-  const head = ["Role", "Name", "Shift", "In training", "Pending", "P", "Dropout", "Failed", "Outcome rate %", "Avg days to P", "Avg progress %", "Attendance 7d %", "Reply needed", "Notes written", "Last note"];
-  const line = (role, r) => [role, r.name, r.shift, r.inTraining, r.pending, r.p, r.dropout, r.failed, r.outcomeRate, r.avgDaysToP, r.avgProgress, r.att7, r.asks, r.notes, r.lastNote];
+  const head = ["Role", "Name", "Shift", "Active", "Pending", "Pass", "P", "Dropout", "Failed", "Outcome rate %", "Avg days to P", "Avg progress %", "Attendance 7d %", "Reply needed", "Notes written", "Last note"];
+  const line = (role, r) => [role, r.name, r.shift, r.active, r.pending, r.pass, r.p, r.dropout, r.failed, r.outcomeRate, r.avgDaysToP, r.avgProgress, r.att7, r.asks, r.notes, r.lastNote];
 
   downloadCsv("staff-report-" + d.today + ".csv",
     [head, ...d.supervisors.map(r => line("Supervisor", r)), ...d.members.map(r => line("Trainer", r))]);
 }
 
 function staffKpis(team) {
-  const card = (label, value, ic, sub, tone) =>
-    h("div", {class: "panel num" + (tone ? " tone-" + tone : "")},
+  const card = (label, value, ic, sub, tone, key) =>
+    h("div", {class: "panel num" + (tone ? " tone-" + tone : ""), "data-ui": key},
       h("div", {class: "l"}, icon(ic, 17), label),
       h("div", {class: "n", text: value}),
       sub ? h("div", {class: "s", text: sub}) : null);
 
   const cards = [
-    card("In training", team.active, "user", team.pending + " pending"),
-    card(staff.period === "all" ? "Reached P" : "Reached P, " + (staff.period === "7" ? "7 days" : "30 days"), staff.period === "all" ? team.p : team.deliveredPeriod, "trophy", "Dropout " + team.dropout + " · Failed " + team.failed),
-    card("Outcome rate", pctText(team.outcomeRate), "chart", "P out of P, Dropout and Failed"),
-    card("Avg days to P", numText(team.avgDaysToP), "clock", "Join Date to P Date"),
-    card("Attendance, 7 days", pctText(team.att7), "calendar", "Days off not counted"),
-    card("Reply needed", team.asks, "alert", "Pending, Dropout and Failed notes", team.asks ? "warn" : "")
+    card("Active", team.active, "user", team.pending + " pending · " + (team.pass || 0) + " pass", "", "staff.kpi.active"),
+    card(staff.period === "all" ? "Reached P" : "Reached P, " + (staff.period === "7" ? "7 days" : "30 days"), staff.period === "all" ? team.p : team.deliveredPeriod, "trophy", "Dropout " + team.dropout + " · Failed " + team.failed, "", "staff.kpi.p"),
+    card("Outcome rate", pctText(team.outcomeRate), "chart", "P out of P, Dropout and Failed", "", "staff.kpi.outcome"),
+    card("Avg days to P", numText(team.avgDaysToP), "clock", "Join Date to P Date", "", "staff.kpi.days"),
+    card("Attendance, 7 days", pctText(team.att7), "calendar", "Days off not counted", "", "staff.kpi.att"),
+    card("Reply needed", team.asks, "alert", "Pending, Dropout and Failed notes", team.asks ? "warn" : "", "staff.kpi.asks")
   ];
 
-  if (team.unassigned) cards.push(card("No trainer", team.unassigned, "users", "In training, not assigned", "warn"));
+  if (team.unassigned) cards.push(card("No trainer", team.unassigned, "users", "Active, not assigned", "warn", "staff.kpi.unassigned"));
 
   return h("div", {class: "nums staff-nums"}, ...cards);
 }
@@ -2263,12 +2491,12 @@ function renderStaff(d) {
   const out = [staffKpis(d.team)];
 
   if (d.strays.length) {
-    out.push(h("div", {class: "panel note-strip"}, icon("info", 17),
+    out.push(h("div", {class: "panel note-strip", "data-ui": "staff.strays"}, icon("info", 17),
       h("span", {text: "These trainer names are on trainees but not in Dashboard_Users: " + d.strays.join(", ") + ". Add them there to get a report for each."})));
   }
 
   // Supervisors
-  out.push(h("section", {class: "panel"},
+  out.push(h("section", {class: "panel", "data-ui": "staff.supervisors"},
     h("h2", {text: "Supervisors"}),
     h("p", {class: "muted", style: "margin-bottom:14px", text: "Each supervisor covers a whole shift, so the numbers are for every trainee in that shift."}),
     supervisors.length
@@ -2292,7 +2520,7 @@ function renderStaff(d) {
   const th = (key, label, cls) => {
     const on = staff.sort === key;
 
-    return h("th", {class: (cls || "") + " sortable", "aria-sort": on ? (staff.dir > 0 ? "ascending" : "descending") : "none"},
+    return h("th", {class: (cls || "") + " sortable", "data-ui": STAFF_COLS[key], "aria-sort": on ? (staff.dir > 0 ? "ascending" : "descending") : "none"},
       h("button", {type: "button", class: "th-btn", onclick: () => {
         staff.dir = on ? -staff.dir : (key === "name" || key === "avgDaysToP" ? 1 : -1);
         staff.sort = key;
@@ -2304,16 +2532,16 @@ function renderStaff(d) {
     const tr = h("tr", {class: "click", tabindex: "0"},
       h("td", {}, h("span", {class: "who-cell"}, avatar(r.name, 30),
         h("span", {class: "who-t"}, h("span", {text: r.name}), h("span", {class: "who-s", text: r.shift ? shiftLabel(r.shift) : "No shift"})))),
-      h("td", {class: "num-c", text: r.active}),
-      h("td", {class: "num-c", text: staff.period === "all" ? r.p : r.deliveredPeriod}),
-      h("td", {class: "num-c", text: staff.period === "all" ? r.dropout + r.failed : r.exitsPeriod}),
-      h("td", {class: "num-c"}, pctText(r.outcomeRate), deltaChip(r.outcomeRate, d.team.outcomeRate, true, "%", 5)),
-      h("td", {class: "num-c"}, numText(r.avgDaysToP), deltaChip(r.avgDaysToP, d.team.avgDaysToP, false, "d", 1)),
-      h("td", {class: "num-c", text: pctText(r.avgProgress)}),
-      h("td", {class: "num-c"}, pctText(r.att7), deltaChip(r.att7, d.team.att7, true, "%", 5)),
-      h("td", {class: "num-c", text: r.asks || "–"}),
-      h("td", {class: "num-c", text: r.lastNote ? fmtDate(r.lastNote).replace(/ \d{4}$/, "") : "–"}),
-      h("td", {}, h("span", {class: "flags"}, flagsFor(r, d.team).map(([cls, text]) => h("span", {class: "pill " + cls, text})))));
+      h("td", {class: "num-c", "data-ui": "staff.col.active", text: r.active}),
+      h("td", {class: "num-c", "data-ui": "staff.col.p", text: staff.period === "all" ? r.p : r.deliveredPeriod}),
+      h("td", {class: "num-c", "data-ui": "staff.col.out", text: staff.period === "all" ? r.dropout + r.failed : r.exitsPeriod}),
+      h("td", {class: "num-c", "data-ui": "staff.col.outcome"}, pctText(r.outcomeRate), deltaChip(r.outcomeRate, d.team.outcomeRate, true, "%", 5)),
+      h("td", {class: "num-c", "data-ui": "staff.col.days"}, numText(r.avgDaysToP), deltaChip(r.avgDaysToP, d.team.avgDaysToP, false, "d", 1)),
+      h("td", {class: "num-c", "data-ui": "staff.col.progress", text: pctText(r.avgProgress)}),
+      h("td", {class: "num-c", "data-ui": "staff.col.att"}, pctText(r.att7), deltaChip(r.att7, d.team.att7, true, "%", 5)),
+      h("td", {class: "num-c", "data-ui": "staff.col.asks", text: r.asks || "–"}),
+      h("td", {class: "num-c", "data-ui": "staff.col.last", text: r.lastNote ? fmtDate(r.lastNote).replace(/ \d{4}$/, "") : "–"}),
+      h("td", {"data-ui": "staff.col.flags"}, h("span", {class: "flags"}, flagsFor(r, d.team).map(([cls, text]) => h("span", {class: "pill " + cls, text})))));
 
     tr.addEventListener("click", () => openStaffDrawer("member", r.name));
     tr.addEventListener("keydown", e => { if (e.key === "Enter") tr.click(); });
@@ -2321,17 +2549,17 @@ function renderStaff(d) {
     return tr;
   });
 
-  out.push(h("section", {class: "panel"},
+  out.push(h("section", {class: "panel", "data-ui": "staff.trainers"},
     h("h2", {text: "Trainers"}),
     h("p", {class: "muted", style: "margin-bottom:14px", text: "Click a trainer for the full report. Arrows show the difference from the team average."}),
     sorted.length
       ? h("div", {class: "table-wrap"}, h("table", {class: "tbl staff-tbl"},
           h("thead", {}, h("tr", {},
-            th("name", "Trainer"), th("active", "In training", "num-c"),
+            th("name", "Trainer"), th("active", "Active", "num-c"),
             th("p", staff.period === "all" ? "P" : "P (period)", "num-c"), th("out", staff.period === "all" ? "Dropout + Failed" : "Out (period)", "num-c"),
             th("outcomeRate", "Outcome", "num-c"), th("avgDaysToP", "Days to P", "num-c"), th("avgProgress", "Progress", "num-c"),
             th("att7", "Attendance 7d", "num-c"), th("asks", "Reply", "num-c"), th("lastNote", "Last note", "num-c"),
-            h("th", {text: "Flags"}))),
+            h("th", {text: "Flags", "data-ui": "staff.col.flags"}))),
           h("tbody", {}, rows)))
       : emptyState("No trainers match", "Clear the search or the shift filter.")));
 
@@ -2343,7 +2571,7 @@ function supCard(r, team) {
     h("div", {class: "sup-top"}, avatar(r.name, 40),
       h("div", {class: "who-t"}, h("b", {text: r.name}), h("span", {class: "who-s", text: (r.shift ? shiftLabel(r.shift) : "No shift") + " · " + r.trainers + (r.trainers === 1 ? " trainer" : " trainers")}))),
     h("div", {class: "sup-stats"},
-      supStat("In training", r.active),
+      supStat("Active", r.active),
       supStat("P", staff.period === "all" ? r.p : r.deliveredPeriod),
       supStat("Outcome", pctText(r.outcomeRate), deltaChip(r.outcomeRate, team.outcomeRate, true, "%", 5)),
       supStat("Attendance", pctText(r.att7), deltaChip(r.att7, team.att7, true, "%", 5))),
@@ -2435,7 +2663,7 @@ function weeksChart(weeks) {
 function staffCsvFor(d) {
   const rows = [["Section", "Name", "Shift", "Site", "Trainer", "Join Date", "State", "Training day", "Progress %", "Next step", "Attended 7d", "P Date", "Training days", "Exit date", "Reason"]];
 
-  d.holding.forEach(r => rows.push(["Holding", r.name, r.shift, r.site, r.trainer, r.join, r.state || "In training", r.day, r.progress, r.next, r.att.ok + "/" + r.att.exp, "", "", "", ""]));
+  d.holding.forEach(r => rows.push(["Holding", r.name, r.shift, r.site, r.trainer, r.join, r.state || "Pending", r.day, r.progress, r.next, r.att.ok + "/" + r.att.exp, "", "", "", ""]));
   d.delivered.forEach(r => rows.push(["Reached P", r.name, r.shift, r.site, r.trainer, r.join, "P", "", "", "", "", r.pDate, r.days, "", ""]));
   d.exits.forEach(r => rows.push(["Exit", r.name, r.shift, r.site, r.trainer, r.join, r.state, "", "", "", "", "", "", r.since, r.reason]));
 
@@ -2456,27 +2684,27 @@ function renderStaffDrawer(holder, d) {
       h("span", {class: "pill", text: d.kind === "supervisor" ? "Supervisor" : "Trainer"}),
       d.shift ? h("span", {class: "pill", text: shiftLabel(d.shift)}) : null,
       h("span", {class: "pill", text: periodLabel}),
-      h("button", {class: "btn ghost sm", type: "button", style: "margin-left:auto", onclick: () => staffCsvFor(d)}, icon("arrow", 14), "Download CSV")),
-    h("div", {class: "info-grid"},
-      info("In training", m.active + (m.pending ? " (" + m.pending + " pending)" : "")),
+      h("button", {class: "btn ghost sm", type: "button", "data-ui": "staff.d.csv", style: "margin-left:auto", onclick: () => staffCsvFor(d)}, icon("arrow", 14), "Download CSV")),
+    U("staff.d.kpis", h("div", {class: "info-grid"},
+      info("Active", m.active + " (" + (m.pending || 0) + " pending, " + (m.pass || 0) + " pass)"),
       info("Reached P", d.period === "all" ? m.p : m.deliveredPeriod),
       info("Dropout + Failed", d.period === "all" ? m.dropout + m.failed : m.exitsPeriod),
       info("Outcome rate", pctText(m.outcomeRate), deltaChip(m.outcomeRate, team.outcomeRate, true, "%", 5)),
       info("Avg days to P", numText(m.avgDaysToP), deltaChip(m.avgDaysToP, team.avgDaysToP, false, "d", 1)),
       info("Avg progress", pctText(m.avgProgress)),
       info("Attendance, 7 days", pctText(m.att7), deltaChip(m.att7, team.att7, true, "%", 5)),
-      info("Notes written", numText(row.notes) + (row.lastNote ? " · last " + fmtDate(row.lastNote) : "")))
+      info("Notes written", numText(row.notes) + (row.lastNote ? " · last " + fmtDate(row.lastNote) : ""))))
   ];
 
-  sections.push(h("h3", {class: "drawer-h", text: "Last 8 weeks"}), weeksChart(d.weeks));
+  sections.push(h("h3", {class: "drawer-h", "data-ui": "staff.d.chart", text: "Last 8 weeks"}), U("staff.d.chart", weeksChart(d.weeks)));
 
   if (d.kind === "supervisor" && d.crew.length) {
     const byName = {};
 
     ((staff.data && staff.data.members) || []).forEach(r => { byName[r.name] = r; });
 
-    sections.push(h("h3", {class: "drawer-h", text: "Trainers in this shift"}),
-      h("div", {class: "crew"}, d.crew.map(n => {
+    sections.push(h("h3", {class: "drawer-h", "data-ui": "staff.d.crew", text: "Trainers in this shift"}),
+      U("staff.d.crew", h("div", {class: "crew"}, d.crew.map(n => {
         const r = byName[n] || {};
         const b = h("button", {class: "crew-row", type: "button"},
           h("span", {class: "who-cell"}, avatar(n, 28), h("span", {text: n})),
@@ -2485,14 +2713,14 @@ function renderStaffDrawer(holder, d) {
         b.addEventListener("click", () => openStaffDrawer("member", n));
 
         return b;
-      })));
+      }))));
   }
 
   // Holding now
-  sections.push(h("h3", {class: "drawer-h", text: "Holding now (" + d.holding.length + ")"}));
+  sections.push(h("h3", {class: "drawer-h", "data-ui": "staff.d.holding", text: "Holding now (" + d.holding.length + ")"}));
 
   if (d.holding.length) {
-    sections.push(h("div", {class: "table-wrap"}, h("table", {class: "tbl mini"},
+    sections.push(U("staff.d.holding", h("div", {class: "table-wrap"}, h("table", {class: "tbl mini"},
       h("thead", {}, h("tr", {}, ["Trainee", "Day", "Progress", "Next step", "7d", "Today"].map(c => h("th", {text: c})))),
       h("tbody", {}, d.holding.map(r => {
         const tr = h("tr", {class: "click", tabindex: "0"},
@@ -2508,37 +2736,37 @@ function renderStaffDrawer(holder, d) {
         tr.addEventListener("keydown", e => { if (e.key === "Enter") tr.click(); });
 
         return tr;
-      })))));
+      }))))));
   } else {
-    sections.push(h("p", {class: "muted", text: "Nobody in training right now."}));
+    sections.push(U("staff.d.holding", h("p", {class: "muted", text: "Nobody in training right now."})));
   }
 
   // Handed over
-  sections.push(h("h3", {class: "drawer-h", text: "Reached P (" + d.delivered.length + ")"}));
-  sections.push(d.delivered.length
+  sections.push(h("h3", {class: "drawer-h", "data-ui": "staff.d.delivered", text: "Reached P (" + d.delivered.length + ")"}));
+  sections.push(U("staff.d.delivered", d.delivered.length
     ? h("div", {class: "list-rows"}, d.delivered.map(r => h("div", {class: "list-row"},
         h("span", {class: "who-t"}, h("span", {text: r.name}), h("span", {class: "who-s", text: [r.site, d.kind === "supervisor" ? r.trainer : ""].filter(Boolean).join(" · ")})),
         h("span", {class: "muted", text: (r.pDate ? fmtDate(r.pDate) : "–") + (r.days ? " · " + r.days + " days" : "")}))))
-    : h("p", {class: "muted", text: "No one reached P in this period."}));
+    : h("p", {class: "muted", text: "No one reached P in this period."})));
 
   // Exits
-  sections.push(h("h3", {class: "drawer-h", text: "Dropout and Failed (" + d.exits.length + ")"}));
-  sections.push(d.exits.length
+  sections.push(h("h3", {class: "drawer-h", "data-ui": "staff.d.exits", text: "Dropout and Failed (" + d.exits.length + ")"}));
+  sections.push(U("staff.d.exits", d.exits.length
     ? h("div", {class: "list-rows"}, d.exits.map(r => h("div", {class: "list-row col"},
         h("div", {class: "list-top"},
           h("span", {text: r.name}),
           h("span", {class: "pill bad", text: r.state}),
           h("span", {class: "muted", text: r.since ? fmtDate(r.since) : ""})),
         h("p", {class: "muted", text: r.reason || "No reason written yet."}))))
-    : h("p", {class: "muted", text: "None in this period."}));
+    : h("p", {class: "muted", text: "None in this period."})));
 
   // Notes written
-  sections.push(h("h3", {class: "drawer-h", text: "Notes written"}));
-  sections.push(d.notes.length
+  sections.push(h("h3", {class: "drawer-h", "data-ui": "staff.d.notes", text: "Notes written"}));
+  sections.push(U("staff.d.notes", d.notes.length
     ? h("div", {class: "notes"}, d.notes.map(n => h("div", {class: "note"},
         h("div", {class: "note-top"}, h("b", {text: n.trainee}), h("span", {class: "muted", text: n.time ? fmtDate(n.time) : ""})),
         h("p", {text: n.text}))))
-    : h("p", {class: "muted", text: "No notes written yet."}));
+    : h("p", {class: "muted", text: "No notes written yet."})));
 
   holder.replaceChildren(...sections);
 }
@@ -2566,7 +2794,7 @@ function attShiftBlock(sh, split) {
   const head = h("tr", {},
     h("th", {class: "sticky", text: "Trainee"}),
     ...Array.from({length: cols}, (_, i) => h("th", {class: "dcol", text: "Day " + (i + 1)})),
-    h("th", {class: "dcol", text: "Total"}));
+    h("th", {class: "dcol", "data-ui": "attendance.total", text: "Total"}));
 
   const rows = [];
   let lastMine = null;
@@ -2586,7 +2814,7 @@ function attShiftBlock(sh, split) {
             h("span", {class: "who-s", text: [p.trainer || "No trainer", p.site].filter(Boolean).join(" · ")})))),
       ...Array.from({length: cols}, (_, k) => h("td", {class: "dcol"},
         k < p.marks.length ? attMark(p.marks[k], "Day " + (k + 1) + " · " + fmtDate(shiftDate(p.join, k))) : null)),
-      h("td", {class: "dcol tot", text: p.attended + " / " + p.counted}));
+      h("td", {class: "dcol tot", "data-ui": "attendance.total", text: p.attended + " / " + p.counted}));
 
     tr.addEventListener("click", () => openPersonDrawer({nid: p.nid, name: p.name, shift: sh.shift, trainer: p.trainer, state: p.state}));
     tr.addEventListener("keydown", e => { if (e.key === "Enter") tr.click(); });
@@ -2596,7 +2824,7 @@ function attShiftBlock(sh, split) {
   return h("section", {class: "panel att-shift"},
     h("div", {class: "att-shead"},
       h("h3", {text: shiftLabel(sh.shift)}),
-      h("div", {class: "att-counts"},
+      h("div", {class: "att-counts", "data-ui": "attendance.counts"},
         h("span", {class: "att-n", text: sh.presentToday + " / " + sh.active}),
         h("span", {class: "muted", text: "attended today"}))),
     sh.people.length
@@ -2743,25 +2971,25 @@ function renderTeam(d) {
   const out = [];
   const s = d.summary;
 
-  const kpi = (label, value, ic, suffix) => {
+  const kpi = (label, value, ic, suffix, key) => {
     const n = h("div", {class: "n", text: team.animated ? value + (suffix || "") : "0"});
 
     if (!team.animated) requestAnimationFrame(() => countTo(n, value, suffix || "", 600));
 
-    return h("div", {class: "panel num"}, h("div", {class: "l"}, icon(ic, 17), label), n);
+    return h("div", {class: "panel num", "data-ui": key}, h("div", {class: "l"}, icon(ic, 17), label), n);
   };
 
   out.push(h("div", {class: "nums"},
-    kpi(isMember() && d.scope === "mine" ? "My trainees" : "Trainees", s.total, "users"),
-    kpi("In training", s.inTraining, "user"),
-    kpi("In production (P)", s.p, "trophy"),
-    kpi("Avg progress", s.avgProgress, "chart", "%")));
+    kpi(isMember() && d.scope === "mine" ? "My trainees" : "Trainees", s.total, "users", "", "people.kpi.total"),
+    kpi("Active", s.inTraining, "user", "", "people.kpi.inTraining"),
+    kpi("In production (P)", s.p, "trophy", "", "people.kpi.p"),
+    kpi("Avg progress", s.avgProgress, "chart", "%", "people.kpi.avg")));
 
   if (d.asks.length) {
     const label = a => a.type === "pending" ? "Pending for " + a.days + " days, no update"
       : a.type === "dropout" ? "Dropout, reason missing" : "Failed, reason missing";
 
-    out.push(h("div", {class: "panel ask-panel"},
+    out.push(h("div", {class: "panel ask-panel", "data-ui": "people.asks"},
       h("h2", {}, icon("alert", 18), isMember() ? "Waiting for your answer (" + d.asks.length + ")" : "Waiting for a member's answer (" + d.asks.length + ")"),
       h("p", {class: "panel-sub", text: "Select a person to write the reason. It is saved as a note."}),
       h("div", {class: "asks"}, d.asks.map(a => {
@@ -2780,12 +3008,12 @@ function renderTeam(d) {
 
   // Members overview for supervisors and admins
   if (!isMember() && d.byTrainer.length) {
-    out.push(h("div", {class: "panel"},
+    out.push(h("div", {class: "panel", "data-ui": "people.members"},
       h("h2", {text: "Members"}),
       h("p", {class: "panel-sub", text: "Who has which trainees, and how they are doing. Select a member to filter."}),
       h("div", {class: "table-wrap"},
         h("table", {class: "tbl"},
-          h("thead", {}, h("tr", {}, ["Member", "Trainees", "In training", "P", "Other states", "Avg progress"].map(c => h("th", {text: c})))),
+          h("thead", {}, h("tr", {}, ["Member", "Trainees", "Active", "P", "Other states", "Avg progress"].map(c => h("th", {text: c})))),
           h("tbody", {}, d.byTrainer.map(r => {
             const tr = h("tr", {class: "click mem-row" + (team.trainer === r.trainer ? " on" : ""), tabindex: "0"},
               h("td", {}, h("span", {class: "who-cell"}, avatar(r.trainer === "(none)" ? "?" : r.trainer, 28), r.trainer === "(none)" ? "No trainer yet" : r.trainer)),
@@ -2803,6 +3031,7 @@ function renderTeam(d) {
 
   // Table
   const cols = ["Name", "Join Date", "Shift", "Trainer", "PC Training", "Training Site", "State", "P Date", "Days", "Progress", "Notes"];
+  const colKeys = ["", "people.col.join", "people.col.shift", "people.col.trainer", "people.col.pc", "people.col.site", "people.col.state", "people.col.pdate", "people.col.days", "people.col.progress", "people.col.notes"];
   const pages = Math.max(1, Math.ceil(d.total / d.pageSize));
   const startRow = d.total ? (d.page - 1) * d.pageSize + 1 : 0;
   const endRow = Math.min(d.total, d.page * d.pageSize);
@@ -2810,17 +3039,18 @@ function renderTeam(d) {
   const rowEl = (p, i) => {
     const tr = h("tr", {class: "click", tabindex: "0", style: "--i:" + Math.min(i, 14)},
       h("td", {}, h("span", {class: "who-cell"}, avatar(p.name || "?", 28), p.name || "-")),
-      h("td", {text: p.joinDate ? fmtDate(p.joinDate) : "-"}),
-      h("td", {text: p.shift ? shiftLabel(p.shift) : "-"}),
-      h("td", {text: p.trainer || "-"}),
-      h("td", {text: p.pcTraining || "-"}),
-      h("td", {text: p.trainingSite || "-"}),
-      h("td", {}, h("span", {class: "pill " + (String(p.state).toUpperCase() === "P" ? "ok" : p.ask ? "warn" : ""), text: p.state || "In training"}),
+      h("td", {"data-ui": "people.col.join", text: p.joinDate ? fmtDate(p.joinDate) : "-"}),
+      h("td", {"data-ui": "people.col.shift", text: p.shift ? shiftLabel(p.shift) : "-"}),
+      h("td", {"data-ui": "people.col.trainer", text: p.trainer || "-"}),
+      h("td", {"data-ui": "people.col.pc", text: p.pcTraining || "-"}),
+      h("td", {"data-ui": "people.col.site", text: p.trainingSite || "-"}),
+      h("td", {"data-ui": "people.col.state"}, h("span", {class: "pill " + stateClass(p.state, p.ask), text: p.state || "Pending"}),
+        p.exception ? h("span", {class: "pill exc", style: "margin-left:6px", title: "Extra day (Day 4) given by the trainer", text: "Exception"}) : null,
         p.ask ? h("span", {class: "pill warn", style: "margin-left:6px", text: "Reply needed"}) : null),
-      h("td", {text: p.pDate ? fmtDate(p.pDate) : "-"}),
-      h("td", {text: p.trainingDays || "-"}),
-      h("td", {}, h("div", {class: "mini-bar"}, h("div", {class: "bar"}, h("i", {style: "--w:" + p.percentage + "%"})), h("b", {text: p.percentage + "%"}))),
-      h("td", {text: p.notes || "-"}));
+      h("td", {"data-ui": "people.col.pdate", text: p.pDate ? fmtDate(p.pDate) : "-"}),
+      h("td", {"data-ui": "people.col.days", text: p.trainingDays || "-"}),
+      h("td", {"data-ui": "people.col.progress"}, h("div", {class: "mini-bar"}, h("div", {class: "bar"}, h("i", {style: "--w:" + p.percentage + "%"})), h("b", {text: p.percentage + "%"}))),
+      h("td", {"data-ui": "people.col.notes", text: p.notes || "-"}));
 
     tr.addEventListener("click", () => openPersonDrawer(p));
     tr.addEventListener("keydown", e => { if (e.key === "Enter") openPersonDrawer(p); });
@@ -2837,7 +3067,7 @@ function renderTeam(d) {
     h("p", {class: "panel-sub", text: "Select a person to update their state, progress and notes."}),
     h("div", {class: "table-wrap data-wrap"},
       h("table", {class: "tbl data"},
-        h("thead", {}, h("tr", {}, cols.map(c => h("th", {text: c})))),
+        h("thead", {}, h("tr", {}, cols.map((c, i) => h("th", {text: c, "data-ui": colKeys[i] || null})))),
         h("tbody", {}, d.rows.length
           ? d.rows.map(rowEl)
           : h("tr", {}, h("td", {colspan: cols.length}, emptyState("No trainees here yet", emptyText)))))),
@@ -2859,8 +3089,9 @@ async function openPersonDrawer(row) {
     drawerHead(row.name || "Person", () => closeDrawer()),
     h("div", {class: "hero-meta drawer-chips"},
       row.shift ? h("span", {class: "pill", text: shiftLabel(row.shift)}) : null,
-      h("span", {class: "pill " + (String(row.state).toUpperCase() === "P" ? "ok" : ""), text: "State: " + (row.state || "In training")}),
-      row.trainer ? h("span", {class: "pill", text: "Trainer: " + row.trainer}) : null),
+      h("span", {class: "pill " + stateClass(row.state), text: "State: " + (row.state || "Pending")}),
+      row.trainer ? h("span", {class: "pill", text: "Trainer: " + row.trainer}) : null,
+      row.exception ? h("span", {class: "pill exc", text: "Exception"}) : null),
     h("div", {class: "skel"}), h("div", {class: "skel"}), h("div", {class: "skel"}));
 
   openDrawer(holder);
@@ -2987,12 +3218,25 @@ function localProgress(progress, moduleId, status) {
   return {...progress, modules, stages, completed, percentage: pc(completed, modules.length)};
 }
 
+function stateClass(state, ask) {
+  const v = String(state || "").toLowerCase();
+
+  if (v === "p") return "ok";
+  if (v === "pass") return "pass";
+  if (v === "dropout" || v === "failed") return "bad";
+
+  return ask ? "warn" : "";
+}
+
+/* Marks an element with a Layout item name. */
+const U = (key, el) => { el.setAttribute("data-ui", key); return el; };
+
 function renderPersonDrawer(holder, d) {
   const p = d.person;
   const hub = d.hub;
 
-  const info = (ic, label, value) =>
-    h("div", {class: "info"}, h("small", {}, icon(ic, 14), label), h("b", {text: value || "-"}));
+  const info = (ic, label, value, key) =>
+    h("div", {class: "info", "data-ui": key || null}, h("small", {}, icon(ic, 14), label), h("b", {text: value || "-"}));
 
   const sections = [];
 
@@ -3000,7 +3244,8 @@ function renderPersonDrawer(holder, d) {
 
   sections.push(h("div", {class: "hero-meta drawer-chips"},
     p.shift ? h("span", {class: "pill", text: shiftLabel(p.shift)}) : null,
-    p.state ? h("span", {class: "pill " + (String(p.state).toUpperCase() === "P" ? "ok" : ""), text: "State: " + p.state}) : null,
+    p.state ? h("span", {class: "pill " + stateClass(p.state), text: "State: " + p.state}) : null,
+    p.exception ? h("span", {class: "pill exc", text: "Exception"}) : null,
     p.trainer ? h("span", {class: "pill", text: "Trainer: " + p.trainer}) : h("span", {class: "pill warn", text: "No trainer yet"})));
 
   if (d.ask) {
@@ -3037,15 +3282,15 @@ function renderPersonDrawer(holder, d) {
 
   sections.push(h("div", {class: "info-grid"},
     info("calendar", "Join Date", p.joinDate ? fmtDate(p.joinDate) : ""),
-    info("user", "National ID", p.nid),
-    info("pin", "Training Site", p.trainingSite),
-    info("grid", "PC Training", p.pcTraining),
-    info("calendar", "P Date", p.pDate ? fmtDate(p.pDate) : ""),
-    info("chart", "Number of Training Days", p.trainingDays),
-    info("user", "Trainer", p.trainer),
-    info("calendar", "Days in the Hub", String(hub.daysAttended)),
-    info("mail", "Email", hub.email),
-    info("phone", "Phone", hub.phone)));
+    info("user", "National ID", p.nid, "drawer.info.nid"),
+    info("pin", "Training Site", p.trainingSite, "drawer.info.site"),
+    info("grid", "PC Training", p.pcTraining, "drawer.info.pc"),
+    info("calendar", "P Date", p.pDate ? fmtDate(p.pDate) : "", "drawer.info.pdate"),
+    info("chart", "Number of Training Days", p.trainingDays, "drawer.info.days"),
+    info("user", "Trainer", p.trainer, "drawer.info.trainer"),
+    info("calendar", "Days in the Hub", String(hub.daysAttended), "drawer.info.hub"),
+    info("mail", "Email", hub.email, "drawer.info.email"),
+    info("phone", "Phone", hub.phone, "drawer.info.phone")));
 
   // Edit + progress (only people who signed up in the Hub)
   if (hub) {
@@ -3057,8 +3302,12 @@ function renderPersonDrawer(holder, d) {
     }
 
     const pc = h("input", {value: hub.pcTraining, placeholder: "PC number"});
-    const stateSel = h("select", {}, h("option", {value: ""}, "In training"),
-      ...d.stateOptions.map(v => h("option", {value: v, selected: v === hub.state}, v)));
+    const stateSel = h("select", {},
+      ...d.stateOptions.map(v => h("option", {value: v, selected: v === (hub.state || "Pending")}, v)));
+    const excBox = h("input", {type: "checkbox", checked: !!p.exception, disabled: ["P", "Dropout", "Failed"].includes(hub.state)});
+    const excField = h("label", {class: "exc-field"}, excBox,
+      h("span", {}, h("b", {text: "Exception: one more day (Day 4)"}),
+        h("small", {text: p.exception ? "Given on " + fmtDate(p.exception) + ". Only staff can see this." : "For someone who is doing well and needs a Day 4 before production. Only staff can see this."})));
     const reason = h("textarea", {placeholder: "Write the reason", maxlength: "500"});
     const reasonField = h("div", {class: "field hidden"}, h("label", {text: "Reason"}), reason,
       h("div", {class: "hint", text: "Saved as a note on this person."}));
@@ -3099,7 +3348,7 @@ function renderPersonDrawer(holder, d) {
         return;
       }
 
-      doSave({trainer: trainer.value, pcTraining: pc.value, state: stateSel.value, reason: reason.value}, save);
+      doSave({trainer: trainer.value, pcTraining: pc.value, state: stateSel.value, reason: reason.value, exception: excBox.checked}, save);
     });
 
     // Save stays dim until every progress tick has reached the sheet.
@@ -3111,26 +3360,27 @@ function renderPersonDrawer(holder, d) {
       save.title = wait ? "Wait until the progress is saved" : "";
     };
 
-    sections.push(h("h3", {class: "drawer-h", text: "Update"}));
+    sections.push(h("h3", {class: "drawer-h", "data-ui": "drawer.update", text: "Update"}));
 
     if (!hub.trainer) {
       const take = h("button", {class: "btn lane", type: "button"}, icon("user", 16), "Assign to me");
 
       take.addEventListener("click", () => doSave({trainer: admin.name}, take));
-      sections.push(h("div", {style: "margin-bottom:16px"}, take));
+      sections.push(h("div", {style: "margin-bottom:16px", "data-ui": "drawer.update"}, take));
     }
 
     sections.push(
-      h("div", {class: "form-2"}, field("Trainer", trainer), field("PC Training", pc)),
-      field("State", stateSel, "Choosing P fills the P Date and the number of training days. Dropout and Failed need a reason."),
-      reasonField,
-      save);
+      U("drawer.update", h("div", {class: "form-2"}, field("Trainer", trainer), field("PC Training", pc))),
+      U("drawer.update", field("State", stateSel, "Pass means doing well so far. P is production: it fills the P Date and the number of training days. Dropout and Failed need a reason.")),
+      U("drawer.update", reasonField),
+      U("drawer.update", excField),
+      U("drawer.update", save));
 
     // Progress
     const progHead = h("h3", {class: "drawer-h", text: "Progress, " + hub.progress.percentage + "%"});
     const saveState = h("span", {class: "save-state", "aria-live": "polite"});
 
-    sections.push(h("div", {class: "prog-top"}, progHead, saveState));
+    sections.push(U("drawer.progress", h("div", {class: "prog-top"}, progHead, saveState)));
 
     const progressBox = h("div", {class: "dprog"});
 
@@ -3166,7 +3416,7 @@ function renderPersonDrawer(holder, d) {
     };
 
     drawProgress(hub.progress);
-    sections.push(progressBox);
+    sections.push(U("drawer.progress", progressBox));
 
     const setStatus = (text, cls) => { saveState.textContent = text; saveState.className = "save-state " + (cls || ""); };
 
@@ -3200,7 +3450,7 @@ function renderPersonDrawer(holder, d) {
   }
 
   // Notes
-  sections.push(h("h3", {class: "drawer-h", text: "Notes"}));
+  sections.push(h("h3", {class: "drawer-h", "data-ui": "drawer.notes", text: "Notes"}));
 
   const noteBox = h("textarea", {placeholder: "Write a note for the team", "aria-label": "New note"});
   const addNote = h("button", {class: "btn", type: "button"}, "Add note");
@@ -3238,7 +3488,7 @@ function renderPersonDrawer(holder, d) {
     }
   });
 
-  sections.push(h("div", {class: "field"}, noteBox), h("div", {style: "margin-bottom:16px"}, addNote), noteList);
+  sections.push(U("drawer.notes", h("div", {class: "field"}, noteBox)), U("drawer.notes", h("div", {style: "margin-bottom:16px"}, addNote)), U("drawer.notes", noteList));
 
   holder.replaceChildren(...sections.filter(Boolean));
 }
