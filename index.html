@@ -2114,17 +2114,17 @@ function logoutAdmin() {
 
 /* ---------- Edit mode: the Admin edits the page itself ---------- */
 
-const ui = {cfg: {hidden: [], text: {}, steps: {}}, draft: null, edit: false, dirty: false, preview: false};
+const ui = {cfg: {hidden: [], text: {}, steps: {}, staffHidden: []}, draft: null, edit: false, dirty: false, preview: false};
 
 const uiCur = () => (ui.edit && ui.draft ? ui.draft : ui.cfg);
 const uiHidden = key => uiCur().hidden.includes(key);
 const stepCfg = id => (uiCur().steps || {})[id] || {};
 
-const UI_TEXT_SEL = "h1,h2,h3,th,.l,.tag-label,.sign-title,.step-name,.upnext-title,.group span:first-child,.group:not(.group-btn),.panel-sub,.hint,.section-title,.step-note,.exit-tab,.upnext-hint,.auth p,label,small,.btn,.tabs button,#admin-tabs button,.hero-num span,.legend span,.empty h3,.empty p";
+const UI_TEXT_SEL = "h1,h2,h3,th,.l,.tag-label,.sign-title,.step-name,.upnext-title,.group span:first-child,.group:not(.group-btn),.panel-sub,.hint,.section-title,.step-note,.exit-tab,.upnext-hint,.auth p,label,small,.btn,.tabs button,#admin-tabs button,.hero-num span,.legend span,.empty h3,.empty p,.muted";
 const UI_SKIP = ".step-name,.step-go,.upnext-title,.upnext-actions,.ui-bar,.ui-float,.ui-pop,.chip,.drawer-head,#hero-greeting,.who,#who,td,.pill,.mini,.note-list,[data-noedit]";
 const uiOrig = new WeakMap();
 
-const uiEditable = text => text.length > 1 && text.length <= 140 && !/\d/.test(text);
+const uiEditable = text => text.length >= 1 && text.length <= 140 && /[A-Za-z]/.test(text) && !/\d/.test(text);
 
 /* The first plain text piece inside an element (icons and buttons stay as they are). */
 function uiTextNode(el) {
@@ -2164,9 +2164,40 @@ function uiTextPass(root) {
 
       if (node.nodeValue !== want) node.nodeValue = want;
     });
+
+    uiTagBlocks(root);
   } finally {
     uiBusy = false;
   }
+}
+
+/* Blocks without a name of their own get one from their label, so they can be hidden too. */
+const UI_BLOCKS = ".sup-stat,.num,.info,.panel,.hero-num,.field";
+const UI_LABEL = "small,.l,h2,h3,label,.n-label";
+
+function uiSlug(text) {
+  const t = text.replace(/[^A-Za-z0-9]+(.)?/g, (m, c) => (c ? c.toUpperCase() : "")).slice(0, 36);
+
+  return t ? t[0].toLowerCase() + t.slice(1) : "";
+}
+
+function uiTagBlocks(root) {
+  (root || document).querySelectorAll(UI_BLOCKS).forEach(el => {
+    if (el.hasAttribute("data-ui") || el.closest("#auth-page,.ui-bar,.ui-pop,.overlay.ui-pop")) return;
+
+    const lab = el.matches(".panel:not(.num)") ? el.querySelector(":scope > h2, :scope > h3, :scope > div > h2") : el.querySelector(UI_LABEL);
+    const node = lab && uiTextNode(lab);
+
+    if (!node) return;
+
+    const slug = uiSlug((uiOrig.get(node) || node.nodeValue).trim());
+
+    if (!slug) return;
+
+    const cls = [...el.classList].find(c => UI_BLOCKS.includes("." + c)) || "block";
+
+    el.setAttribute("data-ui", "auto." + cls.replace(/[^A-Za-z0-9]/g, "") + "." + slug);
+  });
 }
 
 /* Hides what the Admin hid; in edit mode it stays visible but dimmed. */
@@ -2179,8 +2210,10 @@ function uiApply() {
     document.head.append(style);
   }
 
-  style.textContent = uiCur().hidden
-    .map(key => '[data-ui="' + key + '"]' + (ui.edit ? "{opacity:.35;outline:2px dashed #ff6b6b;outline-offset:2px}" : "{display:none!important}"))
+  const staffRules = (uiCur().staffHidden || []).map(name => '[data-staff="' + String(name).replace(/["\\]/g, "\\$&") + '"]' + (ui.edit ? "{opacity:.35;outline:2px dashed #ff6b6b;outline-offset:2px}" : "{display:none!important}"));
+
+  style.textContent = staffRules.concat(uiCur().hidden
+    .map(key => '[data-ui="' + key + '"]' + (ui.edit ? "{opacity:.35;outline:2px dashed #ff6b6b;outline-offset:2px}" : "{display:none!important}")))
     .join("\n");
 
   uiTextPass();
@@ -2189,7 +2222,7 @@ function uiApply() {
 new MutationObserver(() => uiTextPass()).observe(document.body, {childList: true, subtree: true});
 
 function uiSetConfig(cfg) {
-  ui.cfg = {hidden: cfg.hidden || [], text: cfg.text || {}, steps: cfg.steps || {}};
+  ui.cfg = {hidden: cfg.hidden || [], text: cfg.text || {}, steps: cfg.steps || {}, staffHidden: cfg.staffHidden || []};
   uiApply();
 }
 
@@ -2306,7 +2339,7 @@ async function uiSave() {
 function uiResetAll() {
   if (!confirm("Put every title, link and hidden section back to the original?")) return;
 
-  ui.draft = {hidden: [], text: {}, steps: {}};
+  ui.draft = {hidden: [], text: {}, steps: {}, staffHidden: []};
   uiChanged();
 }
 
@@ -2323,11 +2356,12 @@ document.addEventListener("mouseover", event => {
 
   const stepEl = t.closest("[data-step]");
   const hideEl = t.closest("[data-ui]");
+  const staffEl = t.closest("[data-staff]");
   let textEl = t.closest(UI_TEXT_SEL);
 
   while (textEl && !uiTextNode(textEl)) textEl = textEl.parentElement && textEl.parentElement.closest(UI_TEXT_SEL);
 
-  const anchor = textEl || stepEl || hideEl;
+  const anchor = textEl || stepEl || staffEl || hideEl;
 
   if (!anchor) return;
   if (anchor === uiAnchor) return;
@@ -2339,7 +2373,20 @@ document.addEventListener("mouseover", event => {
 
   if (textEl) buttons.push(h("button", {type: "button", title: "Change this text", onclick: () => uiEditText(textEl)}, icon("info", 14), "Text"));
   if (stepEl) buttons.push(h("button", {type: "button", title: "Name, link and popup of this step", onclick: () => uiEditStep(stepEl.dataset.step)}, icon("link", 14), "Step"));
-  if (hideEl && !(stepEl && !stepEl.contains(hideEl))) {
+  if (staffEl) {
+    const who = staffEl.dataset.staff;
+    const list = ui.draft.staffHidden;
+    const off = list.includes(who);
+
+    buttons.push(h("button", {type: "button", class: off ? "on" : "", title: "Keeps their access, but nothing about them shows in the reports", onclick: () => {
+      if (off) list.splice(list.indexOf(who), 1); else list.push(who);
+      uiAnchor = null;
+      uiFloat.classList.add("hidden");
+      uiChanged();
+    }}, icon(off ? "check" : "x", 14), off ? "Show in reports" : "Hide from reports"));
+  }
+
+  if (hideEl && !staffEl && !(stepEl && !stepEl.contains(hideEl))) {
     const key = hideEl.dataset.ui;
     const off = uiHidden(key);
 
@@ -2720,7 +2767,7 @@ function renderStaff(d) {
   };
 
   const rows = sorted.map(r => {
-    const tr = h("tr", {class: "click", tabindex: "0"},
+    const tr = h("tr", {class: "click", tabindex: "0", "data-staff": r.name},
       h("td", {}, h("span", {class: "who-cell"}, avatar(r.name, 30),
         h("span", {class: "who-t"}, h("span", {text: r.name}), h("span", {class: "who-s", text: r.shift ? shiftLabel(r.shift) : "No shift"})))),
       h("td", {class: "num-c", "data-ui": "staff.col.active", text: r.active}),
@@ -2758,7 +2805,7 @@ function renderStaff(d) {
 }
 
 function supCard(r, team) {
-  const card = h("button", {class: "sup-card", type: "button", "aria-label": "Open report for " + r.name},
+  const card = h("button", {class: "sup-card", type: "button", "data-staff": r.name, "aria-label": "Open report for " + r.name},
     h("div", {class: "sup-top"}, avatar(r.name, 40),
       h("div", {class: "who-t"}, h("b", {text: r.name}), h("span", {class: "who-s", text: (r.shift ? shiftLabel(r.shift) : "No shift") + " · " + r.trainers + (r.trainers === 1 ? " trainer" : " trainers")}))),
     h("div", {class: "sup-stats"},
