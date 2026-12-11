@@ -474,6 +474,7 @@ body.has-ui-bar {padding-bottom:110px}
 .ui-float button:hover {background:var(--accent,#2f8cf0);border-color:transparent}
 .ui-float button.on {background:#7a2a2a}
 .ui-editing [data-ui],.ui-editing [data-step] {transition:none}
+.bidi {unicode-bidi:plaintext;text-align:start;white-space:pre-line}
 .overlay.ui-pop {z-index:9800}
 .modal.ui-pop {max-height:calc(100vh - 40px);overflow:auto}
 .ui-pop textarea {min-height:110px}
@@ -1747,7 +1748,7 @@ function openStepPopup(module) {
   const dialog = h("div", {class: "modal step-pop", role: "dialog", "aria-modal": "true", "aria-label": module.name},
     stage ? h("div", {class: "step-pop-tag", text: stage.title}) : null,
     h("h2", {text: info.page}),
-    h("p", {class: "muted", text: info.about}),
+    h("p", {class: "muted bidi", dir: "auto", text: info.about}),
     h("div", {class: "modal-actions"}, cancel, go)
   );
 
@@ -2468,7 +2469,7 @@ function uiEditStep(id) {
   const name = h("input", {value: c.name !== undefined ? c.name : m.name, maxlength: "200"});
   const page = h("input", {value: c.page || "", placeholder: m.name, maxlength: "200"});
   const link = h("input", {type: "url", value: c.link !== undefined ? c.link : (LINKS[m.linkKey] || ""), placeholder: "https://…"});
-  const about = h("textarea", {maxlength: "1500", placeholder: "What the person will find there"}, c.about || "");
+  const about = h("textarea", {dir: "auto", maxlength: "1500", placeholder: "What the person will find there"}, c.about || "");
   const note = h("input", {value: c.note || "", placeholder: "Your trainer covers this one", maxlength: "200"});
   const hide = h("input", {type: "checkbox", checked: !!c.hidden});
 
