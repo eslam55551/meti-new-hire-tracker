@@ -1925,6 +1925,8 @@ function renderJourney(animate) {
 }
 
 function stepRow(module) {
+  ui.mods[module.id] = module;
+
   const done = module.status === "Completed";
 
   const mark = h("span", {
@@ -2115,7 +2117,7 @@ function logoutAdmin() {
 
 /* ---------- Edit mode: the Admin edits the page itself ---------- */
 
-const ui = {cfg: {hidden: [], text: {}, steps: {}, staffHidden: []}, draft: null, edit: false, dirty: false, preview: false};
+const ui = {mods: {}, cfg: {hidden: [], text: {}, steps: {}, staffHidden: []}, draft: null, edit: false, dirty: false, preview: false};
 
 const uiCur = () => (ui.edit && ui.draft ? ui.draft : ui.cfg);
 const uiHidden = key => uiCur().hidden.includes(key);
@@ -2461,7 +2463,7 @@ function uiEditText(el) {
 }
 
 function uiEditStep(id) {
-  const m = (state.trainee ? state.trainee.progress.modules : []).find(x => x.id === id);
+  const m = ui.mods[id] || (state.trainee ? state.trainee.progress.modules : []).find(x => x.id === id);
 
   if (!m) return;
 
@@ -3649,7 +3651,9 @@ function renderPersonDrawer(holder, d) {
               saver.queue(m.id, next, m.status);
             });
 
-            return h("div", {class: "step" + (done ? " done" : "")}, check, h("div", {class: "step-name", text: m.name}));
+            ui.mods[m.id] = m;
+
+            return h("div", {class: "step" + (done ? " done" : ""), "data-step": m.id, title: stepHidden(m) ? "Hidden from trainees" : null, style: stepHidden(m) ? "opacity:.55" : null}, check, h("div", {class: "step-name", text: stepName(m)}));
           }));
       }));
     };
