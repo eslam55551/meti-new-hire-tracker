@@ -1704,6 +1704,49 @@ const STEP_INFO = {
   // intro_teams: {page: "Teams", about: "..."},
 };
 
+/* The order the Admin chose; anything not listed keeps its place at the end. */
+function orderedModules(list) {
+  const order = uiCur().order || [];
+
+  if (!order.length) return list;
+
+  const at = id => { const i = order.indexOf(id); return i < 0 ? 1e6 : i; };
+
+  return list.map((m, i) => [m, i]).sort((a, b) => (at(a[0].id) - at(b[0].id)) || (a[1] - b[1])).map(x => x[0]);
+}
+
+const stepGroup = module => (stepCfg(module.id).group !== undefined ? stepCfg(module.id).group : module.group);
+
+/* Moves a step one place up or down; it joins the group of the row it passes. */
+function uiMoveStep(id, dir) {
+  const all = orderedModules(Object.values(ui.mods).length ? currentModules() : []);
+  const i = all.findIndex(m => m.id === id);
+  const j = i + dir;
+
+  if (i < 0 || j < 0 || j >= all.length || all[j].stage !== all[i].stage) return;
+
+  const me = all[i], other = all[j];
+  const g = stepGroup(other);
+
+  [all[i], all[j]] = [all[j], all[i]];
+  ui.draft.order = all.map(m => m.id);
+
+  if (g !== stepGroup(me)) {
+    ui.draft.steps[id] = {...(ui.draft.steps[id] || {})};
+
+    if (g === me.group) delete ui.draft.steps[id].group; else ui.draft.steps[id].group = g;
+    if (!Object.keys(ui.draft.steps[id]).length) delete ui.draft.steps[id];
+  }
+
+  uiChanged();
+}
+
+function currentModules() {
+  if (state.trainee) return state.trainee.progress.modules;
+
+  return Object.values(ui.mods);
+}
+
 const stepName = module => stepCfg(module.id).name || module.name;
 const stepHidden = module => !!stepCfg(module.id).hidden;
 
@@ -1779,7 +1822,7 @@ function renderUpNext() {
 
   box.replaceChildren();
 
-  const next = progress.modules.find(m => m.status !== "Completed" && (ui.edit || !stepHidden(m)));
+  const next = orderedModules(progress.modules).find(m => m.status !== "Completed" && (ui.edit || !stepHidden(m)));
 
   box.append(h("span", {class: "tag-label", text: next ? "Next up" : "Route complete"}));
 
@@ -1844,7 +1887,7 @@ function renderJourney(animate) {
   box.replaceChildren();
 
   progress.stages.forEach((stage, stageIndex) => {
-    const items = progress.modules.filter(m => m.stage === stage.id && (ui.edit || !stepHidden(m)));
+    const items = orderedModules(progress.modules).filter(m => m.stage === stage.id && (ui.edit || !stepHidden(m)));
     const done = stage.percentage === 100;
     const open = state.openStages.has(stage.id);
 
@@ -1853,15 +1896,15 @@ function renderJourney(animate) {
     let dropBody = null;
 
     items.forEach(module => {
-      if (module.group && module.group !== lastGroup) {
-        if (DROPDOWN_GROUPS.includes(module.group)) {
-          const members = items.filter(m => m.group === module.group);
+      if (stepGroup(module) && stepGroup(module) !== lastGroup) {
+        if (DROPDOWN_GROUPS.includes(stepGroup(module))) {
+          const members = items.filter(m => stepGroup(m) === stepGroup(module));
           const doneCount = members.filter(m => m.status === "Completed").length;
-          const key = stage.id + "|" + module.group;
+          const key = stage.id + "|" + stepGroup(module);
           const isOpen = state.openGroups.has(key);
           const wrap = h("div", {class: "dropgroup" + (isOpen ? " open" : "")});
           const head = h("button", {class: "group group-btn", type: "button", "aria-expanded": String(isOpen)},
-            h("span", {text: module.group}),
+            h("span", {text: stepGroup(module)}),
             h("span", {class: "group-count", text: doneCount + "/" + members.length}),
             h("span", {class: "chev"}, icon("chev", 16)));
 
@@ -1877,12 +1920,12 @@ function renderJourney(animate) {
           rows.push(wrap);
         } else {
           dropBody = null;
-          rows.push(h("div", {class: "group", text: module.group}));
+          rows.push(h("div", {class: "group", text: stepGroup(module)}));
         }
       }
 
-      lastGroup = module.group;
-      (dropBody && DROPDOWN_GROUPS.includes(module.group) ? dropBody : {append: x => rows.push(x)}).append(stepRow(module));
+      lastGroup = stepGroup(module);
+      (dropBody && DROPDOWN_GROUPS.includes(stepGroup(module)) ? dropBody : {append: x => rows.push(x)}).append(stepRow(module));
     });
 
     const stageEl = h("section", {
@@ -2117,7 +2160,7 @@ function logoutAdmin() {
 
 /* ---------- Edit mode: the Admin edits the page itself ---------- */
 
-const ui = {mods: {}, cfg: {hidden: [], text: {}, steps: {}, staffHidden: []}, draft: null, edit: false, dirty: false, preview: false};
+const ui = {mods: {}, cfg: {hidden: [], text: {}, steps: {}, staffHidden: [], order: []}, draft: null, edit: false, dirty: false, preview: false};
 
 const uiCur = () => (ui.edit && ui.draft ? ui.draft : ui.cfg);
 const uiHidden = key => uiCur().hidden.includes(key);
@@ -2225,7 +2268,7 @@ function uiApply() {
 new MutationObserver(() => uiTextPass()).observe(document.body, {childList: true, subtree: true});
 
 function uiSetConfig(cfg) {
-  ui.cfg = {hidden: cfg.hidden || [], text: cfg.text || {}, steps: cfg.steps || {}, staffHidden: cfg.staffHidden || []};
+  ui.cfg = {hidden: cfg.hidden || [], text: cfg.text || {}, steps: cfg.steps || {}, staffHidden: cfg.staffHidden || [], order: cfg.order || []};
   uiApply();
 }
 
@@ -2317,6 +2360,7 @@ function uiStopEdit(silent) {
 
 function uiChanged() {
   ui.dirty = true;
+  if (ui.redraw && ui.redraw.live()) ui.redraw.run();
   uiApply();
   if (admin.signedIn) renderAdminTabs();
   if (state.trainee) renderTrainee();
@@ -2342,7 +2386,7 @@ async function uiSave() {
 function uiResetAll() {
   if (!confirm("Put every title, link and hidden section back to the original?")) return;
 
-  ui.draft = {hidden: [], text: {}, steps: {}, staffHidden: []};
+  ui.draft = {hidden: [], text: {}, steps: {}, staffHidden: [], order: []};
   uiChanged();
 }
 
@@ -2375,6 +2419,9 @@ document.addEventListener("mouseover", event => {
   const buttons = [];
 
   if (textEl) buttons.push(h("button", {type: "button", title: "Change this text", onclick: () => uiEditText(textEl)}, icon("info", 14), "Text"));
+  if (stepEl) buttons.push(
+    h("button", {type: "button", title: "Move this row up", onclick: () => { uiAnchor = null; uiFloat.classList.add("hidden"); uiMoveStep(stepEl.dataset.step, -1); }}, "↑"),
+    h("button", {type: "button", title: "Move this row down", onclick: () => { uiAnchor = null; uiFloat.classList.add("hidden"); uiMoveStep(stepEl.dataset.step, 1); }}, "↓"));
   if (stepEl) buttons.push(h("button", {type: "button", title: "Name, link and popup of this step", onclick: () => uiEditStep(stepEl.dataset.step)}, icon("link", 14), "Step"));
   if (staffEl) {
     const who = staffEl.dataset.staff;
@@ -3627,7 +3674,7 @@ function renderPersonDrawer(holder, d) {
 
     const drawProgress = progress => {
       progressBox.replaceChildren(...progress.stages.map(stage => {
-        const mods = progress.modules.filter(m => m.stage === stage.id);
+        const mods = orderedModules(progress.modules).filter(m => m.stage === stage.id);
 
         return h("div", {class: "dstage"},
           h("div", {class: "dstage-head"},
@@ -3659,6 +3706,7 @@ function renderPersonDrawer(holder, d) {
     };
 
     drawProgress(hub.progress);
+    ui.redraw = {live: () => progressBox.isConnected, run: () => drawProgress(hub.progress)};
     sections.push(U("drawer.progress", progressBox));
 
     const setStatus = (text, cls) => { saveState.textContent = text; saveState.className = "save-state " + (cls || ""); };
