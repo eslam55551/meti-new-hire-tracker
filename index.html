@@ -512,75 +512,97 @@ body.has-ui-bar {padding-bottom:110px}
 .les-score {font-size:22px;font-weight:800}
 @media (max-width:800px){.les-wrap{grid-template-columns:1fr}.les-nav{position:static;flex-direction:row;flex-wrap:wrap}}
 
-/* ===== Showcase Grid for Phase 1 (vehicles) & Phase 2 (phase2) ===== */
+/* ===== METI lesson showcase: clean light training layout ===== */
+.lesson-view.is-showcase {
+  --les-ink: #17324d;
+  --les-muted: #63788d;
+  --les-line: #dce7ef;
+  --les-blue: #176b9a;
+  --les-teal: #159b9a;
+  background:
+    radial-gradient(ellipse at 8% 4%, rgba(54,150,180,.10), transparent 32%),
+    radial-gradient(ellipse at 92% 20%, rgba(21,155,154,.08), transparent 30%),
+    #f3f7fa;
+  color: var(--les-ink);
+}
+.lesson-view.is-showcase .les-head {
+  color: var(--les-ink);
+  background: rgba(255,255,255,.94);
+  border-bottom: 1px solid var(--les-line);
+  box-shadow: 0 3px 18px rgba(23,50,77,.06);
+}
+.lesson-view.is-showcase .les-head h1 {font-size:24px;font-weight:800;letter-spacing:-.03em}
 .lesson-view.is-showcase .les-wrap {
-  max-width: 1320px;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 24px;
+  max-width: 1440px;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 28px;
+  padding-top: 30px;
 }
+.lesson-view.is-showcase .les-nav {
+  top: 82px;
+  padding: 12px;
+  border: 1px solid var(--les-line);
+  border-radius: 18px;
+  background: rgba(255,255,255,.88);
+  box-shadow: 0 8px 24px rgba(23,50,77,.05);
+}
+.lesson-view.is-showcase .les-nav a {
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #36536b;
+  opacity: 1;
+  font-weight: 600;
+}
+.lesson-view.is-showcase .les-nav a:hover {background:#eaf4f8;color:var(--les-blue)}
 .lesson-view.is-showcase .les-sec:first-child {
-  border: 1px solid var(--line, #1d2b4a);
-  border-radius: 16px;
-  padding: 20px 24px;
-  background: rgba(255, 255, 255, 0.02);
-  margin-bottom: 24px;
+  border: 1px solid var(--les-line);
+  border-radius: 20px;
+  padding: 24px 28px;
+  background: linear-gradient(135deg,#fff 0%,#f7fbfd 100%);
+  box-shadow: 0 10px 30px rgba(23,50,77,.06);
+  margin-bottom: 26px;
 }
+.lesson-view.is-showcase .les-sec:first-child h2 {color:var(--les-blue);font-size:22px}
+.lesson-view.is-showcase .les-block {color:#36536b}
 .les-showcase-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 32px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 30px;
 }
 .les-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  border: 1px solid var(--line, #1d2b4a);
-  border-radius: 16px;
-  padding: 16px;
-  background: rgba(255, 255, 255, 0.02);
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  border:1px solid var(--les-line,#dce7ef);
+  border-radius:18px;
+  padding:15px;
+  background:#fff;
+  box-shadow:0 8px 24px rgba(23,50,77,.055);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
 }
-.les-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.les-card-head h3 {
-  margin: 0;
-  font-size: 18px;
-}
-.les-card-media img {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid var(--line, #1d2b4a);
-  display: block;
-}
-.les-card-desc {
-  border-top: 1px solid var(--line, #1d2b4a);
-  padding-top: 10px;
-  font-size: 14px;
-  line-height: 1.6;
-}
-.les-card-desc-label {
-  display: block;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted, #98a4b3);
-  margin-bottom: 4px;
-}
-@media (max-width: 1080px) {
-  .les-showcase-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+.les-card:hover {transform:translateY(-3px);border-color:#b9d8e5;box-shadow:0 14px 30px rgba(23,50,77,.10)}
+.les-card-head {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+.les-card-head h3 {margin:0;color:#174f73;font-size:18px;font-weight:800}
+.les-card-media {overflow:hidden;border-radius:13px;background:linear-gradient(135deg,#edf5f8,#f8fbfc);border:1px solid #e4edf2}
+.les-card-media img {width:100%;aspect-ratio:4/3;object-fit:contain;padding:8px;border:0;border-radius:13px;display:block}
+.les-card-desc {border-top:1px solid #e8eff3;padding-top:10px;color:#526b7e;font-size:13px;line-height:1.7}
+.les-card-desc p {margin:0 0 6px}
+.les-card-desc-label {display:block;font-size:11px;font-weight:800;letter-spacing:.04em;color:#15918f;margin-bottom:5px;text-transform:uppercase}
+.lesson-view.is-showcase .les-sec:not(:first-child) {padding:22px 24px;margin:0 0 18px;border:1px solid var(--les-line);border-radius:18px;background:#fff;box-shadow:0 6px 20px rgba(23,50,77,.045)}
+.lesson-view.is-showcase .les-sec:not(:first-child) h2 {color:#176b9a;font-size:20px}
+.lesson-view.is-showcase .les-quiz {background:#fff}
+.lesson-view.is-showcase .les-opt {color:#294b65;border-color:#dce7ef;background:#f9fcfd}
+.lesson-view.is-showcase .les-opt:hover:not(:disabled) {border-color:#159b9a;background:#effafa}
+.lesson-view.is-showcase .les-block img {border-color:#dce7ef}
+@media (max-width: 1180px) {.les-showcase-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width: 800px) {
-  .lesson-view.is-showcase .les-wrap,
-  .les-showcase-grid {
-    grid-template-columns: 1fr;
-  }
+  .lesson-view.is-showcase .les-wrap {grid-template-columns:1fr;padding:16px 12px}
+  .lesson-view.is-showcase .les-nav {position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto}
+  .lesson-view.is-showcase .les-nav a {white-space:nowrap}
+  .les-showcase-grid {grid-template-columns:1fr}
+  .lesson-view.is-showcase .les-sec:first-child {padding:18px}
 }
 
 .bidi {text-align:start;white-space:pre-line}
@@ -2757,7 +2779,10 @@ function renderLesson() {
 
   if (isShowcase && sections.length) {
     const introSec = sections[0];
-    const cardSecs = sections.slice(1);
+    // The first four topic sections are the visual vehicle cards. Comparison,
+    // attributes, edge cases and scenarios remain full-width learning sections.
+    const cardSecs = id === "vehicles" ? sections.slice(1, 5) : sections.slice(1, 4);
+    const detailSecs = sections.slice(1 + cardSecs.length);
 
     const introEl = h("section", {class: "les-sec", id: "les-" + introSec.id},
       h("h2", {dir: bidiDir(introSec.title), text: introSec.title}));
@@ -2861,6 +2886,44 @@ function renderLesson() {
 
       body.append(grid);
     }
+
+    detailSecs.forEach(sec => {
+      const el = h("section", {class: "les-sec", id: "les-" + sec.id},
+        h("h2", {dir: bidiDir(sec.title), text: sec.title}));
+
+      if (editing) {
+        el.firstChild.after(h("div", {class: "les-bar"},
+          lesBtn("Rename", () => lessonEditSection(id, sec.id)),
+          lesBtn("↑", () => lessonMoveSection(id, sec.id, -1)),
+          lesBtn("↓", () => lessonMoveSection(id, sec.id, 1)),
+          lesBtn("Delete section", () => {
+            if (confirm("Delete this section and everything in it?")) {
+              const d = lessonDraft(id);
+              d.sections = d.sections.filter(x => x.id !== sec.id);
+              uiChanged();
+            }
+          }, "bad")));
+      }
+
+      sec.blocks.forEach((b, bi) => {
+        if (!editing && !b.text && !b.img) return;
+        const node = lessonBlock(b);
+        if (editing) node.append(h("div", {class: "les-bar"},
+          lesBtn("Edit", () => lessonEditBlock(id, sec.id, bi)),
+          lesBtn("↑", () => lessonMoveBlock(id, sec.id, bi, -1)),
+          lesBtn("↓", () => lessonMoveBlock(id, sec.id, bi, 1)),
+          lesBtn("Delete", () => {
+            const d = lessonDraft(id);
+            d.sections.find(x => x.id === sec.id).blocks.splice(bi, 1);
+            uiChanged();
+          }, "bad")));
+        el.append(node);
+      });
+
+      if (editing) el.append(h("div", {class: "les-bar"},
+        lesBtn("+ Add to this section", () => lessonEditBlock(id, sec.id, -1), "add")));
+      body.append(el);
+    });
   } else {
     sections.forEach((sec, si) => {
       const el = h("section", {class: "les-sec", id: "les-" + sec.id},
