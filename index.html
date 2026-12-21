@@ -511,6 +511,78 @@ body.has-ui-bar {padding-bottom:110px}
 .les-explain {padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.06);margin:0 0 14px}
 .les-score {font-size:22px;font-weight:800}
 @media (max-width:800px){.les-wrap{grid-template-columns:1fr}.les-nav{position:static;flex-direction:row;flex-wrap:wrap}}
+
+/* ===== Showcase Grid for Phase 1 (vehicles) & Phase 2 (phase2) ===== */
+.lesson-view.is-showcase .les-wrap {
+  max-width: 1320px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+}
+.lesson-view.is-showcase .les-sec:first-child {
+  border: 1px solid var(--line, #1d2b4a);
+  border-radius: 16px;
+  padding: 20px 24px;
+  background: rgba(255, 255, 255, 0.02);
+  margin-bottom: 24px;
+}
+.les-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 32px;
+}
+.les-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--line, #1d2b4a);
+  border-radius: 16px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.les-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.les-card-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.les-card-media img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line, #1d2b4a);
+  display: block;
+}
+.les-card-desc {
+  border-top: 1px solid var(--line, #1d2b4a);
+  padding-top: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.les-card-desc-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted, #98a4b3);
+  margin-bottom: 4px;
+}
+@media (max-width: 1080px) {
+  .les-showcase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .lesson-view.is-showcase .les-wrap,
+  .les-showcase-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .bidi {text-align:start;white-space:pre-line}
 .les-block p,.les-explain,.les-q p {white-space:pre-line}
 .overlay.ui-pop {z-index:9800}
@@ -2674,48 +2746,158 @@ function renderLesson() {
   const id = ui.lessonId;
   const L = lessonCur(id);
   const editing = ui.edit;
+  const isShowcase = id === "vehicles" || id === "phase2";
   const sections = L.sections.filter(s => editing || s.blocks.some(b => b.text || b.img));
   const quiz = L.quiz || [];
   const keep = root.scrollTop;
 
+  root.classList.toggle("is-showcase", isShowcase);
+
   const body = h("div", {class: "les-body"});
 
-  sections.forEach((sec, si) => {
-    const el = h("section", {class: "les-sec", id: "les-" + sec.id},
-      h("h2", {dir: bidiDir(sec.title), text: sec.title}));
+  if (isShowcase && sections.length) {
+    const introSec = sections[0];
+    const cardSecs = sections.slice(1);
+
+    const introEl = h("section", {class: "les-sec", id: "les-" + introSec.id},
+      h("h2", {dir: bidiDir(introSec.title), text: introSec.title}));
 
     if (editing) {
-      el.firstChild.after(h("div", {class: "les-bar"},
-        lesBtn("Rename", () => lessonEditSection(id, sec.id)),
-        lesBtn("↑", () => lessonMoveSection(id, sec.id, -1)),
-        lesBtn("↓", () => lessonMoveSection(id, sec.id, 1)),
-        lesBtn("Delete section", () => { if (confirm("Delete this section and everything in it?")) { const d = lessonDraft(id); d.sections = d.sections.filter(x => x.id !== sec.id); uiChanged(); } }, "bad")));
+      introEl.firstChild.after(h("div", {class: "les-bar"},
+        lesBtn("Rename", () => lessonEditSection(id, introSec.id)),
+        lesBtn("↑", () => lessonMoveSection(id, introSec.id, -1)),
+        lesBtn("↓", () => lessonMoveSection(id, introSec.id, 1)),
+        lesBtn("Delete section", () => {
+          if (confirm("Delete this section and everything in it?")) {
+            const d = lessonDraft(id);
+            d.sections = d.sections.filter(x => x.id !== introSec.id);
+            uiChanged();
+          }
+        }, "bad")));
     }
 
-    sec.blocks.forEach((b, bi) => {
+    introSec.blocks.forEach((b, bi) => {
       if (!editing && !b.text && !b.img) return;
-
       const node = lessonBlock(b);
-
       if (editing) {
         node.append(h("div", {class: "les-bar"},
-          lesBtn("Edit", () => lessonEditBlock(id, sec.id, bi)),
-          lesBtn("↑", () => lessonMoveBlock(id, sec.id, bi, -1)),
-          lesBtn("↓", () => lessonMoveBlock(id, sec.id, bi, 1)),
-          lesBtn("Delete", () => { const d = lessonDraft(id); d.sections.find(x => x.id === sec.id).blocks.splice(bi, 1); uiChanged(); }, "bad")));
+          lesBtn("Edit", () => lessonEditBlock(id, introSec.id, bi)),
+          lesBtn("↑", () => lessonMoveBlock(id, introSec.id, bi, -1)),
+          lesBtn("↓", () => lessonMoveBlock(id, introSec.id, bi, 1)),
+          lesBtn("Delete", () => {
+            const d = lessonDraft(id);
+            d.sections.find(x => x.id === introSec.id).blocks.splice(bi, 1);
+            uiChanged();
+          }, "bad")));
       }
-
-      el.append(node);
+      introEl.append(node);
     });
 
-    if (editing) el.append(h("div", {class: "les-bar"}, lesBtn("+ Add to this section", () => lessonEditBlock(id, sec.id, -1), "add")));
+    if (editing) {
+      introEl.append(h("div", {class: "les-bar"},
+        lesBtn("+ Add to this section", () => lessonEditBlock(id, introSec.id, -1), "add")));
+    }
 
-    body.append(el);
-  });
+    body.append(introEl);
+
+    if (cardSecs.length) {
+      const grid = h("div", {class: "les-showcase-grid"});
+
+      cardSecs.forEach(sec => {
+        const card = h("article", {class: "les-card", id: "les-" + sec.id});
+        card.append(h("div", {class: "les-card-head"},
+          h("h3", {dir: bidiDir(sec.title), text: sec.title})));
+
+        if (editing) {
+          card.append(h("div", {class: "les-bar"},
+            lesBtn("Rename", () => lessonEditSection(id, sec.id)),
+            lesBtn("↑", () => lessonMoveSection(id, sec.id, -1)),
+            lesBtn("↓", () => lessonMoveSection(id, sec.id, 1)),
+            lesBtn("Delete section", () => {
+              if (confirm("Delete this section and everything in it?")) {
+                const d = lessonDraft(id);
+                d.sections = d.sections.filter(x => x.id !== sec.id);
+                uiChanged();
+              }
+            }, "bad")));
+        }
+
+        const imgs = sec.blocks.filter(b => b.img);
+        const texts = sec.blocks.filter(b => b.text);
+
+        if (imgs.length) {
+          const media = h("div", {class: "les-card-media"});
+          imgs.forEach(b => {
+            media.append(h("img", {src: lessonImg(b.img), alt: b.caption || sec.title, loading: "lazy"}));
+          });
+          card.append(media);
+        }
+
+        if (texts.length || editing) {
+          const desc = h("div", {class: "les-card-desc"},
+            h("span", {class: "les-card-desc-label", text: "Description / شرح"}));
+          texts.forEach(b => {
+            desc.append(h("p", {dir: bidiDir(b.text), text: b.text}));
+          });
+          card.append(desc);
+        }
+
+        if (editing) {
+          sec.blocks.forEach((b, bi) => {
+            card.append(h("div", {class: "les-bar"},
+              lesBtn("Edit #" + (bi + 1), () => lessonEditBlock(id, sec.id, bi)),
+              lesBtn("Delete #" + (bi + 1), () => {
+                const d = lessonDraft(id);
+                d.sections.find(x => x.id === sec.id).blocks.splice(bi, 1);
+                uiChanged();
+              }, "bad")));
+          });
+          card.append(h("div", {class: "les-bar"},
+            lesBtn("+ Add to this section", () => lessonEditBlock(id, sec.id, -1), "add")));
+        }
+
+        grid.append(card);
+      });
+
+      body.append(grid);
+    }
+  } else {
+    sections.forEach((sec, si) => {
+      const el = h("section", {class: "les-sec", id: "les-" + sec.id},
+        h("h2", {dir: bidiDir(sec.title), text: sec.title}));
+
+      if (editing) {
+        el.firstChild.after(h("div", {class: "les-bar"},
+          lesBtn("Rename", () => lessonEditSection(id, sec.id)),
+          lesBtn("↑", () => lessonMoveSection(id, sec.id, -1)),
+          lesBtn("↓", () => lessonMoveSection(id, sec.id, 1)),
+          lesBtn("Delete section", () => { if (confirm("Delete this section and everything in it?")) { const d = lessonDraft(id); d.sections = d.sections.filter(x => x.id !== sec.id); uiChanged(); } }, "bad")));
+      }
+
+      sec.blocks.forEach((b, bi) => {
+        if (!editing && !b.text && !b.img) return;
+
+        const node = lessonBlock(b);
+
+        if (editing) {
+          node.append(h("div", {class: "les-bar"},
+            lesBtn("Edit", () => lessonEditBlock(id, sec.id, bi)),
+            lesBtn("↑", () => lessonMoveBlock(id, sec.id, bi, -1)),
+            lesBtn("↓", () => lessonMoveBlock(id, sec.id, bi, 1)),
+            lesBtn("Delete", () => { const d = lessonDraft(id); d.sections.find(x => x.id === sec.id).blocks.splice(bi, 1); uiChanged(); }, "bad")));
+        }
+
+        el.append(node);
+      });
+
+      if (editing) el.append(h("div", {class: "les-bar"}, lesBtn("+ Add to this section", () => lessonEditBlock(id, sec.id, -1), "add")));
+
+      body.append(el);
+    });
+  }
 
   if (editing) body.append(h("div", {class: "les-bar"}, lesBtn("+ Add section", () => lessonEditSection(id, null), "add")));
 
-  // Quick check
   if (editing || quiz.length) body.append(lessonQuiz(id, quiz, editing));
 
   const nav = h("nav", {class: "les-nav", "aria-label": "Sections"},
