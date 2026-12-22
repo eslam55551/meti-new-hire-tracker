@@ -496,7 +496,8 @@ body.has-ui-bar {padding-bottom:110px}
 .les-sec {margin-bottom:36px;scroll-margin-top:90px}
 .les-sec h2 {margin:0 0 14px}
 .les-block {margin:0 0 16px;line-height:1.85}
-.les-block p {margin:0 0 6px}
+.les-block p {margin:0 0 6px;text-align:start;unicode-bidi:plaintext}
+.les-lines .les-gap{height:10px;margin:0}
 .les-block img {display:block;max-width:100%;height:auto;border-radius:12px;border:1px solid var(--line,#1d2b4a);margin:8px 0}
 .les-block figcaption {opacity:.8;font-size:14px}
 .les-tip,.les-warn {padding:12px 16px;border-radius:12px;border:1px solid rgba(56,160,255,.4);background:rgba(56,160,255,.1)}
@@ -2824,7 +2825,7 @@ function renderLesson() {
 
 function lessonBlock(b) {
   const cls = "les-block les-" + b.type;
-  const text = b.text ? h("p", {dir: bidiDir(b.text), text: b.text}) : null;
+  const text = b.text ? h("div", {class: "les-lines"}, ...String(b.text).split("\n").map(l => l.trim() ? h("p", {dir: "auto", text: l}) : h("p", {class: "les-gap"}))) : null;
 
   if (b.type === "image") {
     return h("figure", {class: cls},
