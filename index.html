@@ -522,6 +522,11 @@ body.has-ui-bar {padding-bottom:110px}
 .les-edit {position:relative;border-radius:12px}
 .les-edit > .les-tools {position:absolute;top:-14px;right:6px;z-index:2;padding:3px;border-radius:10px;background:#0b1426;border:1px solid var(--line,#2a3a5c)}
 .les-qcard > .les-tools {float:right}
+.les-picopts{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:13px;color:var(--muted)}
+.les-picopts label{display:flex;gap:6px;align-items:center}
+.les-picopts input[type=range]{width:160px}
+.les-pic.nofr,.les-block img.les-pic.nofr,.les-card-media img.les-pic.nofr{border:0!important;background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important}
+.les-card-media img.les-pic{max-height:none}
 .les-mini {min-width:28px;height:28px;padding:0 8px;border-radius:8px;border:1px solid var(--line,#2a3a5c);background:#0b1426;color:inherit;font:600 13px/1 inherit;cursor:pointer}
 .les-mini:hover {background:var(--accent,#2f8cf0);border-color:transparent}
 .les-mini.bad:hover {background:#b34040}
@@ -2687,7 +2692,7 @@ function lessonNormalize(L) {
     title: L.title || "",
     sections: (L.sections || []).map((s, i) => ({
       id: s.id || "s" + i, title: s.title || "",
-      blocks: (s.blocks || []).map(b => ({type: b.type === "img" ? "image" : (b.type || "text"), text: b.text || "", img: b.img || "", caption: b.caption || ""}))
+      blocks: (s.blocks || []).map(b => ({type: b.type === "img" ? "image" : (b.type || "text"), text: b.text || "", img: b.img || "", caption: b.caption || "", size: Number(b.size) || 100, frame: b.frame !== false}))
     })),
     quiz: (L.quiz || []).map(q => ({q: q.q || q.question || "", options: q.options || [], correct: q.correct !== undefined ? q.correct : (q.answer || 0), explain: q.explain || q.explanation || ""}))
   };
@@ -2755,7 +2760,7 @@ function renderLesson() {
       const card = h("article", {class: "les-card", id: "les-" + sec.id},
         h("h3", {dir: bidiDir(sec.title), text: sec.title}));
       if (imgs.length) card.append(h("div", {class: "les-card-media"},
-        ...imgs.map(b => h("figure", {}, h("img", {src: lessonImg(b.img), alt: b.caption || sec.title, loading: "lazy"}),
+        ...imgs.map(b => h("figure", {}, lessonPic(b, b.caption || sec.title),
           b.caption ? h("figcaption", {dir: bidiDir(b.caption), text: b.caption}) : null))));
       if (rest.length) card.append(h("div", {class: "les-card-desc"}, ...rest.map(lessonBlock)));
       grid.append(card);
@@ -2823,13 +2828,23 @@ function renderLesson() {
   root.scrollTop = keep;
 }
 
+function lessonPic(b, alt) {
+  const size = Math.max(10, Math.min(100, Number(b.size) || 100));
+  const im = h("img", {class: "les-pic" + (b.frame === false ? " nofr" : ""), src: lessonImg(b.img), alt: alt || "", loading: "lazy"});
+
+  if (size < 100) im.style.width = size + "%";
+  im.style.maxHeight = "none";
+
+  return im;
+}
+
 function lessonBlock(b) {
   const cls = "les-block les-" + b.type;
   const text = b.text ? h("div", {class: "les-lines"}, ...String(b.text).split("\n").map(l => l.trim() ? h("p", {dir: "auto", text: l}) : h("p", {class: "les-gap"}))) : null;
 
   if (b.type === "image") {
     return h("figure", {class: cls},
-      b.img ? h("img", {src: lessonImg(b.img), alt: b.caption || "", loading: "lazy"}) : null,
+      b.img ? lessonPic(b, b.caption) : null,
       b.caption ? h("figcaption", {dir: bidiDir(b.caption), text: b.caption}) : null,
       text);
   }
@@ -3056,6 +3071,26 @@ function lessonInsertRow(id, sec, index) {
     h("button", {type: "button", onclick: () => add("warn")}, "Watch out"));
 }
 
+function lessonPicOpts(b) {
+  const val = h("b", {text: (Number(b.size) || 100) + "%"});
+  const range = h("input", {type: "range", min: "10", max: "100", step: "5", value: String(Number(b.size) || 100)});
+  const frame = h("input", {type: "checkbox"});
+
+  frame.checked = b.frame !== false;
+  range.addEventListener("input", () => {
+    b.size = Number(range.value); val.textContent = b.size + "%"; uiTouch();
+    const im = range.closest(".les-edit").querySelector(".les-pic");
+    if (im) im.style.width = b.size < 100 ? b.size + "%" : "";
+  });
+  frame.addEventListener("change", () => {
+    b.frame = frame.checked; uiTouch();
+    const im = range.closest(".les-edit").querySelector(".les-pic");
+    if (im) im.classList.toggle("nofr", !frame.checked);
+  });
+
+  return h("div", {class: "les-picopts"}, h("label", {}, "Size ", range, " ", val), h("label", {}, frame, " Frame"));
+}
+
 function lessonBlockEdit(id, sec, bi) {
   const b = sec.blocks[bi];
   const move = d => { const j = bi + d; if (j < 0 || j >= sec.blocks.length) return; [sec.blocks[bi], sec.blocks[j]] = [sec.blocks[j], sec.blocks[bi]]; uiChanged(); };
@@ -3073,7 +3108,7 @@ function lessonBlockEdit(id, sec, bi) {
     const status = h("span", {class: "muted"});
     const fig = h("figure", {class: "les-fig"});
 
-    if (b.img) fig.append(h("img", {src: lessonImg(b.img), alt: ""}));
+    if (b.img) fig.append(lessonPic(b, ""));
     else fig.append(h("div", {class: "les-drop"}, h("span", {class: "muted", text: "No picture yet."})));
 
     const file = h("input", {type: "file", accept: "image/*", style: "display:none"});
@@ -3085,7 +3120,8 @@ function lessonBlockEdit(id, sec, bi) {
     wrap.append(bar, fig, file,
       h("div", {class: "les-bar"}, miniBtn(b.img ? "Replace picture" : "Choose picture", "", () => file.click()),
         miniBtn("From Drive", "", () => lessonPickFromDrive(id, url => { b.img = url; uiChanged(); })), status),
-      lessonField(b.caption, "les-in les-cap", "Caption (optional)", v => { b.caption = v; }, false));
+      lessonField(b.caption, "les-in les-cap", "Caption (optional)", v => { b.caption = v; }, false),
+      lessonPicOpts(b));
 
     return wrap;
   }
