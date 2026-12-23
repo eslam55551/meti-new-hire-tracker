@@ -483,7 +483,7 @@ body.has-ui-bar {padding-bottom:110px}
 .les-nav a {padding:8px 10px;border-radius:8px;color:inherit;text-decoration:none;opacity:.8;font-size:14px}
 .les-nav a:hover {background:rgba(255,255,255,.07);opacity:1}
 /* showcase cards (Vehicles / Phase Two) */
-.les-showcase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:18px;margin-bottom:32px}
+.les-showcase-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-bottom:32px}
 .les-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);transition:transform .2s var(--ease),border-color .2s}
 .les-card:hover{transform:translateY(-3px);border-color:var(--accent)}
 .les-card h3{margin:0;font-size:19px;font-family:var(--font-d)}
@@ -492,7 +492,16 @@ body.has-ui-bar {padding-bottom:110px}
 .les-card-media figcaption{font-size:13px;color:var(--muted);margin-top:4px}
 .les-card-desc{border-top:1px solid var(--line);padding-top:10px;font-size:14px;line-height:1.75}
 .les-card-desc .les-block{margin:0 0 8px}
-@media(max-width:800px){.les-showcase-grid{grid-template-columns:1fr}}
+.les-card-media,.les-flow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.les-card-media figure{margin:0}
+.les-card-media img.les-pic{width:100%}
+.les-flow>*{flex:0 0 auto;width:100%;box-sizing:border-box}
+.les-flow .les-fig img.les-pic{width:100%}
+.les-dragover{outline:2px dashed var(--accent);outline-offset:3px}
+.les-handle{cursor:grab}
+.les-spanbtn.on{background:var(--accent);color:#fff;border-color:transparent}
+.les-card.les-editcard{padding:14px}
+@media(max-width:800px){.les-showcase-grid>.les-card{grid-column:span 6!important}}
 .les-sec {margin-bottom:36px;scroll-margin-top:90px}
 .les-sec h2 {margin:0 0 14px}
 .les-block {margin:0 0 16px;line-height:1.85}
@@ -524,7 +533,7 @@ body.has-ui-bar {padding-bottom:110px}
 .les-qcard > .les-tools {float:right}
 .les-picopts{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:13px;color:var(--muted)}
 .les-picopts label{display:flex;gap:6px;align-items:center}
-.les-picopts input[type=range]{width:160px}
+.les-picopts input[type=range]{width:90px}.les-picopts{gap:8px 14px}
 .les-pic.nofr,.les-block img.les-pic.nofr,.les-card-media img.les-pic.nofr{border:0!important;background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important}
 .les-card-media img.les-pic{max-height:none}
 .les-mini {min-width:28px;height:28px;padding:0 8px;border-radius:8px;border:1px solid var(--line,#2a3a5c);background:#0b1426;color:inherit;font:600 13px/1 inherit;cursor:pointer}
@@ -2691,7 +2700,7 @@ function lessonNormalize(L) {
   return {
     title: L.title || "",
     sections: (L.sections || []).map((s, i) => ({
-      id: s.id || "s" + i, title: s.title || "",
+      id: s.id || "s" + i, title: s.title || "", span: [2, 3, 6].indexOf(Number(s.span)) >= 0 ? Number(s.span) : 0,
       blocks: (s.blocks || []).map(b => ({type: b.type === "img" ? "image" : (b.type || "text"), text: b.text || "", img: b.img || "", caption: b.caption || "", size: Number(b.size) || 100, frame: b.frame !== false}))
     })),
     quiz: (L.quiz || []).map(q => ({q: q.q || q.question || "", options: q.options || [], correct: q.correct !== undefined ? q.correct : (q.answer || 0), explain: q.explain || q.explanation || ""}))
@@ -2759,8 +2768,9 @@ function renderLesson() {
       const rest = sec.blocks.filter(b => !b.img && b.text);
       const card = h("article", {class: "les-card", id: "les-" + sec.id},
         h("h3", {dir: bidiDir(sec.title), text: sec.title}));
+      card.style.gridColumn = "span " + (sec.span || (sections.length === 2 ? 6 : 3));
       if (imgs.length) card.append(h("div", {class: "les-card-media"},
-        ...imgs.map(b => h("figure", {}, lessonPic(b, b.caption || sec.title),
+        ...imgs.map(b => h("figure", {style: "width:" + lessonFlowW(Math.max(10, Math.min(100, Number(b.size) || 100)))}, lessonPic(b, b.caption || sec.title, true),
           b.caption ? h("figcaption", {dir: bidiDir(b.caption), text: b.caption}) : null))));
       if (rest.length) card.append(h("div", {class: "les-card-desc"}, ...rest.map(lessonBlock)));
       grid.append(card);
@@ -2828,8 +2838,11 @@ function renderLesson() {
   root.scrollTop = keep;
 }
 
-function lessonPic(b, alt) {
-  const size = Math.max(10, Math.min(100, Number(b.size) || 100));
+const lessonFlowW = size => size >= 100 ? "100%" : "calc(" + size + "% - " + (10 * (1 - size / 100)).toFixed(1) + "px)";
+let lessonFlowMode = false;
+
+function lessonPic(b, alt, fill) {
+  const size = fill ? 100 : Math.max(10, Math.min(100, Number(b.size) || 100));
   const im = h("img", {class: "les-pic" + (b.frame === false ? " nofr" : ""), src: lessonImg(b.img), alt: alt || "", loading: "lazy"});
 
   if (size < 100) im.style.width = size + "%";
@@ -3079,8 +3092,10 @@ function lessonPicOpts(b) {
   frame.checked = b.frame !== false;
   range.addEventListener("input", () => {
     b.size = Number(range.value); val.textContent = b.size + "%"; uiTouch();
-    const im = range.closest(".les-edit").querySelector(".les-pic");
-    if (im) im.style.width = b.size < 100 ? b.size + "%" : "";
+    const w = range.closest(".les-edit");
+    const im = w.querySelector(".les-pic");
+    if (w.classList.contains("flow")) w.style.width = lessonFlowW(b.size);
+    else if (im) im.style.width = b.size < 100 ? b.size + "%" : "";
   });
   frame.addEventListener("change", () => {
     b.frame = frame.checked; uiTouch();
@@ -3104,11 +3119,18 @@ function lessonBlockEdit(id, sec, bi) {
 
   const wrap = h("div", {class: "les-block les-edit les-" + b.type, onmouseenter: () => { ui.lessonTarget = {sec, index: bi + 1}; }});
 
+  lessonDndBlock(wrap, bar, sec, bi);
+
+  if (lessonFlowMode) {
+    wrap.classList.add("flow");
+    if (b.type === "image") wrap.style.width = lessonFlowW(Math.max(10, Math.min(100, Number(b.size) || 100)));
+  }
+
   if (b.type === "image") {
     const status = h("span", {class: "muted"});
     const fig = h("figure", {class: "les-fig"});
 
-    if (b.img) fig.append(lessonPic(b, ""));
+    if (b.img) fig.append(lessonPic(b, "", lessonFlowMode));
     else fig.append(h("div", {class: "les-drop"}, h("span", {class: "muted", text: "No picture yet."})));
 
     const file = h("input", {type: "file", accept: "image/*", style: "display:none"});
@@ -3162,10 +3184,67 @@ function lessonQuizEdit(id, L) {
   return box;
 }
 
+function lessonHandle(title) { return h("button", {class: "les-mini les-handle", type: "button", title: title, text: "⠿"}); }
+
+function lessonDndBlock(wrap, bar, sec, bi) {
+  const hd = lessonHandle("Drag to move");
+
+  bar.prepend(hd);
+  hd.addEventListener("mousedown", () => { wrap.draggable = true; });
+  wrap.addEventListener("dragstart", e => { ui.drag = {kind: "block", sec, index: bi}; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", "block"); } catch (x) {} e.stopPropagation(); });
+  wrap.addEventListener("dragend", () => { wrap.draggable = false; ui.drag = null; document.querySelectorAll(".les-dragover").forEach(n => n.classList.remove("les-dragover")); });
+  wrap.addEventListener("dragover", e => { if (ui.drag && ui.drag.kind === "block") { e.preventDefault(); e.stopPropagation(); wrap.classList.add("les-dragover"); } });
+  wrap.addEventListener("dragleave", () => wrap.classList.remove("les-dragover"));
+  wrap.addEventListener("drop", e => {
+    if (!ui.drag || ui.drag.kind !== "block") return;
+    e.preventDefault(); e.stopPropagation();
+    lessonMoveBlockTo(ui.drag, sec, bi);
+  });
+}
+
+function lessonMoveBlockTo(src, toSec, toIndex) {
+  const blk = src.sec.blocks[src.index];
+
+  if (!blk) return;
+  if (src.sec === toSec && src.index === toIndex) return;
+
+  src.sec.blocks.splice(src.index, 1);
+
+  if (src.sec === toSec && src.index < toIndex) toIndex--;
+
+  toSec.blocks.splice(toIndex < 0 ? toSec.blocks.length : toIndex, 0, blk);
+  ui.drag = null;
+  uiChanged();
+}
+
+function lessonDndCard(el, hd, L, sec) {
+  hd.addEventListener("mousedown", () => { el.draggable = true; });
+  el.addEventListener("dragstart", e => { if (ui.drag) return; ui.drag = {kind: "sec", sec}; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", "sec"); } catch (x) {} });
+  el.addEventListener("dragend", () => { el.draggable = false; ui.drag = null; document.querySelectorAll(".les-dragover").forEach(n => n.classList.remove("les-dragover")); });
+  el.addEventListener("dragover", e => { if (ui.drag) { e.preventDefault(); el.classList.add("les-dragover"); } });
+  el.addEventListener("dragleave", e => { if (e.target === el) el.classList.remove("les-dragover"); });
+  el.addEventListener("drop", e => {
+    if (!ui.drag) return;
+    e.preventDefault();
+
+    if (ui.drag.kind === "sec") {
+      const from = L.sections.indexOf(ui.drag.sec);
+      const to = L.sections.indexOf(sec);
+
+      if (from >= 0 && to >= 0 && from !== to) { const [m] = L.sections.splice(from, 1); L.sections.splice(to, 0, m); ui.drag = null; uiChanged(); }
+    } else if (ui.drag.kind === "block") {
+      lessonMoveBlockTo(ui.drag, sec, -1);
+    }
+  });
+}
+
 function lessonRenderEdit(root, id) {
   const L = lessonDraft(id);
   const keep = root.scrollTop;
   const body = h("div", {class: "les-body"});
+
+  const showcase = (id === "vehicles" || id === "phase2") && L.sections.length > 1;
+  const grid = showcase ? h("div", {class: "les-showcase-grid"}) : null;
 
   L.sections.forEach((sec, si) => {
     const moveSec = d => { const j = si + d; if (j < 0 || j >= L.sections.length) return; [L.sections[si], L.sections[j]] = [L.sections[j], L.sections[si]]; uiChanged(); };
@@ -3175,10 +3254,39 @@ function lessonRenderEdit(root, id) {
         h("div", {class: "les-tools"}, miniBtn("↑", "Move section up", () => moveSec(-1)), miniBtn("↓", "Move section down", () => moveSec(1)),
           miniBtn("✕", "Delete section", () => { if (confirm("Delete this section and everything in it?")) { L.sections.splice(si, 1); uiChanged(); } }, "bad"))));
 
+    if (showcase && si > 0) {
+      const defSpan = L.sections.length === 2 ? 6 : 3;
+      const cur = sec.span || defSpan;
+      const card = h("section", {class: "les-card les-editcard", id: "les-" + sec.id});
+      const hd = lessonHandle("Drag to move this card");
+
+      card.style.gridColumn = "span " + cur;
+      el.firstChild.prepend(hd);
+
+      const spans = h("div", {class: "les-bar"}, h("span", {class: "muted", text: "Width"}),
+        ...[[2, "⅓"], [3, "½"], [6, "Full"]].map(([n, l]) => h("button", {type: "button", class: "les-mini les-spanbtn" + (n === cur ? " on" : ""), text: l, onclick: () => { sec.span = n; uiChanged(); }})));
+      const flow = h("div", {class: "les-flow"});
+
+      lessonFlowMode = true;
+      sec.blocks.forEach((b, bi) => flow.append(lessonBlockEdit(id, sec, bi)));
+      lessonFlowMode = false;
+
+      flow.append(lessonInsertRow(id, sec, sec.blocks.length));
+      card.append(...el.childNodes[0] ? [el.childNodes[0]] : [], spans, flow);
+      lessonDndCard(card, hd, L, sec);
+      grid.append(card);
+      return;
+    }
+
+    const hd0 = lessonHandle("Drag to move this section");
+
+    el.firstChild.prepend(hd0);
+    lessonDndCard(el, hd0, L, sec);
     el.append(lessonInsertRow(id, sec, 0));
     sec.blocks.forEach((b, bi) => { el.append(lessonBlockEdit(id, sec, bi)); el.append(lessonInsertRow(id, sec, bi + 1)); });
 
     body.append(el);
+    if (grid && !grid.isConnected) body.append(grid);
   });
 
   body.append(h("div", {class: "les-bar"}, miniBtn("+ Add section", "", () => { L.sections.push({id: lessonSlug(), title: "New section", blocks: []}); uiChanged(); }, "add")));
