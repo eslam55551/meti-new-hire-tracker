@@ -501,7 +501,19 @@ body.has-ui-bar {padding-bottom:110px}
 .les-handle{cursor:grab}
 .les-spanbtn.on{background:var(--accent);color:#fff;border-color:transparent}
 .les-card.les-editcard{padding:14px}
-@media(max-width:800px){.les-showcase-grid>.les-card{grid-column:span 6!important}}
+.les-showcase-grid{grid-template-columns:repeat(12,minmax(0,1fr))!important;align-items:stretch;gap:14px}
+.les-card.noframe{background:transparent;border-color:transparent;padding:0}
+.les-card.noframe:hover{transform:none;border-color:transparent}
+.les-card.fixh .les-card-media{flex:1;display:flex}
+.les-card.fixh .les-card-media figure:only-child{height:100%}
+.les-card.fixh .les-card-media figure:only-child img.les-pic{height:100%;object-fit:contain}
+.les-card.fixh .les-card-media figure:only-child{display:flex;flex-direction:column}
+.les-card.fixh .les-card-media figure:only-child img.les-pic{flex:1;min-height:0}
+.les-addtile{grid-column:span 4;min-height:120px;border:2px dashed var(--line-2);border-radius:var(--r);background:transparent;color:var(--accent-text);font:700 15px var(--font-b);cursor:pointer}
+.les-addtile:hover{background:var(--accent-soft)}
+.les-sizebar{gap:6px;flex-wrap:wrap;align-items:center}
+.les-sizebar>span{margin-left:8px}
+@media(max-width:800px){.les-showcase-grid>.les-card,.les-showcase-grid>.les-addtile{grid-column:span 12!important}}
 .les-sec {margin-bottom:36px;scroll-margin-top:90px}
 .les-sec h2 {margin:0 0 14px}
 .les-block {margin:0 0 16px;line-height:1.85}
@@ -2700,7 +2712,7 @@ function lessonNormalize(L) {
   return {
     title: L.title || "",
     sections: (L.sections || []).map((s, i) => ({
-      id: s.id || "s" + i, title: s.title || "", span: [2, 3, 6].indexOf(Number(s.span)) >= 0 ? Number(s.span) : 0,
+      id: s.id || "s" + i, title: s.title || "", w: Number(s.w) || ({2: 33, 3: 50, 6: 100}[Number(s.span)] || 0), h: Number(s.h) || 0, frame: s.frame !== false,
       blocks: (s.blocks || []).map(b => ({type: b.type === "img" ? "image" : (b.type || "text"), text: b.text || "", img: b.img || "", caption: b.caption || "", size: Number(b.size) || 100, frame: b.frame !== false}))
     })),
     quiz: (L.quiz || []).map(q => ({q: q.q || q.question || "", options: q.options || [], correct: q.correct !== undefined ? q.correct : (q.answer || 0), explain: q.explain || q.explanation || ""}))
@@ -2720,7 +2732,7 @@ function lessonDraft(id) {
 }
 
 /* "car1.png" means the file car1.png inside the lesson folder next to index.html. */
-const lessonImg = v => (/^https?:\/\//i.test(v) ? v : "lesson/" + String(v).replace(/^\/+/, ""));
+const lessonImg = v => (/^(https?:\/\/|data:image\/)/i.test(v) ? v : "lesson/" + String(v).replace(/^\/+/, ""));
 
 function openLesson(id) {
   closeLesson();
@@ -2768,7 +2780,7 @@ function renderLesson() {
       const rest = sec.blocks.filter(b => !b.img && b.text);
       const card = h("article", {class: "les-card", id: "les-" + sec.id},
         h("h3", {dir: bidiDir(sec.title), text: sec.title}));
-      card.style.gridColumn = "span " + (sec.span || (sections.length === 2 ? 6 : 3));
+      lessonCardSize(card, sec, sections.length - 1);
       if (imgs.length) card.append(h("div", {class: "les-card-media"},
         ...imgs.map(b => h("figure", {style: "width:" + lessonFlowW(Math.max(10, Math.min(100, Number(b.size) || 100)))}, lessonPic(b, b.caption || sec.title, true),
           b.caption ? h("figcaption", {dir: bidiDir(b.caption), text: b.caption}) : null))));
@@ -2838,6 +2850,13 @@ function renderLesson() {
   root.scrollTop = keep;
 }
 
+const lessonCols = (sec, count) => Math.max(3, Math.min(12, Math.round((sec.w || (count === 1 ? 100 : 50)) * 12 / 100)));
+function lessonCardSize(card, sec, count) {
+  card.style.gridColumn = "span " + lessonCols(sec, count);
+  if (sec.h) card.style.minHeight = sec.h + "px";
+  if (sec.h) card.classList.add("fixh");
+  if (sec.frame === false) card.classList.add("noframe");
+}
 const lessonFlowW = size => size >= 100 ? "100%" : "calc(" + size + "% - " + (10 * (1 - size / 100)).toFixed(1) + "px)";
 let lessonFlowMode = false;
 
@@ -2962,6 +2981,18 @@ function lessonMoveBlock(id, secId, bi, dir) {
 function lessonPrepareImage(file) {
   return new Promise((resolve, reject) => {
     if (!/^image\//.test(file.type)) return reject(new Error("That is not a picture."));
+
+    if (file.type === "image/gif") {
+      if (file.size > 6500000) return reject(new Error("This GIF is too big (max about 6 MB). Shrink it first."));
+
+      const fr = new FileReader();
+
+      fr.onload = () => resolve({mime: "image/gif", b64: String(fr.result).split(",")[1], name: (file.name || "image").replace(/\.[A-Za-z0-9]+$/, "")});
+      fr.onerror = () => reject(new Error("Couldn't read that GIF."));
+      fr.readAsDataURL(file);
+
+      return;
+    }
 
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -3255,16 +3286,24 @@ function lessonRenderEdit(root, id) {
           miniBtn("✕", "Delete section", () => { if (confirm("Delete this section and everything in it?")) { L.sections.splice(si, 1); uiChanged(); } }, "bad"))));
 
     if (showcase && si > 0) {
-      const defSpan = L.sections.length === 2 ? 6 : 3;
-      const cur = sec.span || defSpan;
+      const cur = sec.w || (L.sections.length === 2 ? 100 : 50);
       const card = h("section", {class: "les-card les-editcard", id: "les-" + sec.id});
       const hd = lessonHandle("Drag to move this card");
 
-      card.style.gridColumn = "span " + cur;
+      lessonCardSize(card, sec, L.sections.length - 1);
       el.firstChild.prepend(hd);
 
-      const spans = h("div", {class: "les-bar"}, h("span", {class: "muted", text: "Width"}),
-        ...[[2, "⅓"], [3, "½"], [6, "Full"]].map(([n, l]) => h("button", {type: "button", class: "les-mini les-spanbtn" + (n === cur ? " on" : ""), text: l, onclick: () => { sec.span = n; uiChanged(); }})));
+      const near = (a, b) => Math.abs(a - b) < 4;
+      const frameBox = h("input", {type: "checkbox"});
+
+      frameBox.checked = sec.frame !== false;
+      frameBox.addEventListener("change", () => { sec.frame = frameBox.checked; uiChanged(); });
+
+      const spans = h("div", {class: "les-bar les-sizebar"}, h("span", {class: "muted", text: "Width"}),
+        ...[[25, "¼"], [33, "⅓"], [50, "½"], [66, "⅔"], [75, "¾"], [100, "Full"]].map(([n, l]) => h("button", {type: "button", class: "les-mini les-spanbtn" + (near(cur, n) ? " on" : ""), text: l, onclick: () => { sec.w = n; uiChanged(); }})),
+        h("span", {class: "muted", text: "Height"}),
+        ...[[0, "Auto"], [180, "S"], [280, "M"], [400, "L"], [540, "XL"]].map(([n, l]) => h("button", {type: "button", class: "les-mini les-spanbtn" + ((sec.h || 0) === n ? " on" : ""), text: l, onclick: () => { sec.h = n; uiChanged(); }})),
+        h("label", {class: "muted"}, frameBox, " Frame"));
       const flow = h("div", {class: "les-flow"});
 
       lessonFlowMode = true;
@@ -3288,6 +3327,8 @@ function lessonRenderEdit(root, id) {
     body.append(el);
     if (grid && !grid.isConnected) body.append(grid);
   });
+
+  if (grid) grid.append(h("button", {type: "button", class: "les-addtile", onclick: () => { L.sections.push({id: lessonSlug(), title: "New card", w: 33, h: 0, frame: true, blocks: []}); uiChanged(); }}, "+ Add card"));
 
   body.append(h("div", {class: "les-bar"}, miniBtn("+ Add section", "", () => { L.sections.push({id: lessonSlug(), title: "New section", blocks: []}); uiChanged(); }, "add")));
   body.append(lessonQuizEdit(id, L));
