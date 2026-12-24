@@ -2903,6 +2903,26 @@ function lessonBlock(b) {
 
 /* ----- the quick check ----- */
 
+function lessonQuizSave(id, quiz, st) {
+  const note = h("p", {class: "muted", text: ""});
+
+  if (ui.preview || !state.id || !state.trainee) return note;
+
+  if (st.saved) { note.textContent = st.saved; return note; }
+  if (st.sending) return note;
+
+  st.sending = true;
+  api({action: "quizSubmit", nationalId: state.id, name: state.trainee.trainee.name, lessonId: id, score: st.score, total: quiz.length}, true)
+    .then(r => {
+      st.saved = r.success ? (r.first ? "Your result is saved on your profile." : "Your first result (" + r.score + " out of " + r.total + ") stays on your profile.") : "";
+      note.textContent = st.saved;
+      if (!note.isConnected && ui.quiz === st && ui.lessonId) renderLesson();
+    })
+    .catch(() => { note.textContent = "Couldn't save the result right now."; });
+
+  return note;
+}
+
 function lessonQuiz(id, quiz, editing) {
   const box = h("section", {class: "les-sec les-quiz", id: "les-quiz"}, h("h2", {text: "Quick check"}));
 
@@ -2921,6 +2941,7 @@ function lessonQuiz(id, quiz, editing) {
   if (st.done) {
     box.append(h("div", {class: "les-q"},
       h("p", {class: "les-score", text: "You got " + st.score + " out of " + quiz.length + "."}),
+      lessonQuizSave(id, quiz, st),
       h("button", {class: "btn", type: "button", onclick: () => { ui.quiz = {i: 0, score: 0, picked: -1, done: false}; renderLesson(); }}, "Try again")));
     return box;
   }
@@ -4486,6 +4507,11 @@ function renderPersonDrawer(holder, d) {
 
     sections.push(h("div", {class: "panel ask-box"}, h("h2", {text: question}),
       h("p", {class: "panel-sub", text: "Your answer is saved as a note on this person."}), h("div", {class: "field"}, answer), send));
+  }
+
+  if (d.quiz && d.quiz.length) {
+    sections.push(h("div", {class: "panel"}, h("h2", {text: "Quiz results (first attempt)"}),
+      ...d.quiz.map(q => h("p", {text: (q.lesson === "vehicles" ? "Vehicles" : q.lesson === "phase2" ? "Phase Two" : q.lesson) + ": " + q.score + " / " + q.total + (q.date ? "  ·  " + q.date : "")}))));
   }
 
   sections.push(h("div", {class: "info-grid"},
