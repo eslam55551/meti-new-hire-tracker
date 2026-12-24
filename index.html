@@ -509,6 +509,9 @@ body.has-ui-bar {padding-bottom:110px}
 .les-card.fixh .les-card-media figure:only-child img.les-pic{height:100%;object-fit:contain}
 .les-card.fixh .les-card-media figure:only-child{display:flex;flex-direction:column}
 .les-card.fixh .les-card-media figure:only-child img.les-pic{flex:1;min-height:0}
+.les-linkbtn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none;font-size:14px}
+.les-linkbtn:hover{filter:brightness(1.1)}
+.les-linkbtn.plain{background:none;padding:0;color:var(--accent-text);text-decoration:underline}
 .les-addtile{grid-column:span 4;min-height:120px;border:2px dashed var(--line-2);border-radius:var(--r);background:transparent;color:var(--accent-text);font:700 15px var(--font-b);cursor:pointer}
 .les-addtile:hover{background:var(--accent-soft)}
 .les-sizebar{gap:6px;flex-wrap:wrap;align-items:center}
@@ -2491,7 +2494,7 @@ function lessonCleanDraft() {
       return {...qz, q: String(qz.q || "").trim(), options: keep, correct};
     }).filter(qz => qz.q && qz.options.length >= 2);
 
-    L.sections.forEach(sec => { sec.blocks = sec.blocks.filter(b => String(b.text || "").trim() || b.img); });
+    L.sections.forEach(sec => { sec.blocks = sec.blocks.filter(b => String(b.text || "").trim() || b.img || (b.type === "link" && b.url)); });
   });
 }
 
@@ -2713,7 +2716,7 @@ function lessonNormalize(L) {
     title: L.title || "",
     sections: (L.sections || []).map((s, i) => ({
       id: s.id || "s" + i, title: s.title || "", w: Number(s.w) || ({2: 33, 3: 50, 6: 100}[Number(s.span)] || 0), h: Number(s.h) || 0, frame: s.frame !== false,
-      blocks: (s.blocks || []).map(b => ({type: b.type === "img" ? "image" : (b.type || "text"), text: b.text || "", img: b.img || "", caption: b.caption || "", size: Number(b.size) || 100, frame: b.frame !== false}))
+      blocks: (s.blocks || []).map(b => ({type: b.type === "img" ? "image" : (b.type || "text"), text: b.text || "", img: b.img || "", caption: b.caption || "", size: Number(b.size) || 100, frame: b.frame !== false, url: b.url || "", btn: b.btn !== false}))
     })),
     quiz: (L.quiz || []).map(q => ({q: q.q || q.question || "", options: q.options || [], correct: q.correct !== undefined ? q.correct : (q.answer || 0), explain: q.explain || q.explanation || ""}))
   };
@@ -2879,6 +2882,17 @@ function lessonBlock(b) {
       b.img ? lessonPic(b, b.caption) : null,
       b.caption ? h("figcaption", {dir: bidiDir(b.caption), text: b.caption}) : null,
       text);
+  }
+
+  if (b.type === "link") {
+    const u = safeUrl(b.url);
+    const cap = b.text || b.url || "Open";
+    const k = "les-linkbtn" + (b.btn === false ? " plain" : "");
+    const a = u.startsWith("hub:")
+      ? h("a", {class: k, href: "#", onclick: e => { e.preventDefault(); openLesson(u.slice(4)); }}, icon("link", 15), cap)
+      : h("a", {class: k, href: u || "#", target: "_blank", rel: "noopener"}, icon("link", 15), cap);
+
+    return h("div", {class: cls}, u ? a : h("span", {class: "muted", text: cap}));
   }
 
   const label = b.type === "tip" ? "Tip" : b.type === "warn" ? "Watch out" : "";
@@ -3111,6 +3125,7 @@ function lessonInsertRow(id, sec, index) {
     h("button", {type: "button", onclick: () => add("text")}, "Text"),
     h("button", {type: "button", onclick: () => lessonPictureInto(id, sec.blocks, index)}, "Picture"),
     h("button", {type: "button", onclick: () => lessonPickFromDrive(id, url => { sec.blocks.splice(index, 0, {type: "image", text: "", img: url, caption: ""}); uiChanged(); })}, "From Drive"),
+    h("button", {type: "button", onclick: () => add("link")}, "Link"),
     h("button", {type: "button", onclick: () => add("tip")}, "Tip"),
     h("button", {type: "button", onclick: () => add("warn")}, "Watch out"));
 }
@@ -3140,7 +3155,7 @@ function lessonPicOpts(b) {
 function lessonBlockEdit(id, sec, bi) {
   const b = sec.blocks[bi];
   const move = d => { const j = bi + d; if (j < 0 || j >= sec.blocks.length) return; [sec.blocks[bi], sec.blocks[j]] = [sec.blocks[j], sec.blocks[bi]]; uiChanged(); };
-  const kinds = h("select", {class: "les-kind", title: "Kind"}, ...[["text", "Text"], ["image", "Picture"], ["tip", "Tip"], ["warn", "Watch out"]]
+  const kinds = h("select", {class: "les-kind", title: "Kind"}, ...[["text", "Text"], ["image", "Picture"], ["link", "Link"], ["tip", "Tip"], ["warn", "Watch out"]]
     .map(([v, l]) => h("option", {value: v, selected: v === b.type}, l)));
 
   kinds.addEventListener("change", () => { b.type = kinds.value; uiChanged(); });
@@ -3175,6 +3190,20 @@ function lessonBlockEdit(id, sec, bi) {
         miniBtn("From Drive", "", () => lessonPickFromDrive(id, url => { b.img = url; uiChanged(); })), status),
       lessonField(b.caption, "les-in les-cap", "Caption (optional)", v => { b.caption = v; }, false),
       lessonPicOpts(b));
+
+    return wrap;
+  }
+
+  if (b.type === "link") {
+    const asBtn = h("input", {type: "checkbox"});
+
+    asBtn.checked = b.btn !== false;
+    asBtn.addEventListener("change", () => { b.btn = asBtn.checked; uiTouch(); });
+
+    wrap.append(bar,
+      lessonField(b.text, "les-in", "Link text (what people click)", v => { b.text = v; }, false),
+      lessonField(b.url, "les-in les-cap", "Paste the link: https://...  (or hub:vehicles for an inside page)", v => { b.url = v.trim(); }, false),
+      h("div", {class: "les-picopts"}, h("label", {}, asBtn, " Show as a button")));
 
     return wrap;
   }
