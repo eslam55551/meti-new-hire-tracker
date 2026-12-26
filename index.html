@@ -2884,6 +2884,18 @@ function lessonBlock(b) {
       text);
   }
 
+  if (b.type === "link" && /^(\\\\[^\s\\]|[A-Za-z]:\\|file:\/\/)/i.test(b.url || "")) {
+    const path = String(b.url);
+    const btn = h("button", {type: "button", class: "les-linkbtn" + (b.btn === false ? " plain" : ""), onclick: () => {
+      const done = () => toast(/^file:/i.test(path) ? "Link copied. Open a new tab (Ctrl+T), paste it (Ctrl+V), then Enter." : "Path copied. Press Win+R, paste it, then Enter.", "success");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(path).then(done, () => window.prompt("Copy this path:", path));
+      else window.prompt("Copy this path:", path);
+    }}, icon("link", 15), (b.text || "Open the video location") + " (copy link)");
+
+    return h("div", {class: cls}, btn, h("div", {class: "muted", dir: "ltr", style: "font-size:12px;margin-top:4px;word-break:break-all", text: path}));
+  }
+
   if (b.type === "link") {
     const u = safeUrl(b.url);
     const cap = b.text || b.url || "Open";
@@ -3223,7 +3235,7 @@ function lessonBlockEdit(id, sec, bi) {
 
     wrap.append(bar,
       lessonField(b.text, "les-in", "Link text (what people click)", v => { b.text = v; }, false),
-      lessonField(b.url, "les-in les-cap", "Paste the link: https://...  (or hub:vehicles for an inside page)", v => { b.url = v.trim(); }, false),
+      lessonField(b.url, "les-in les-cap", "Paste a link https://..., a file:// link, a path \\\\server\\share\\video.mp4, or hub:vehicles for an inside page", v => { b.url = v.trim(); }, false),
       h("div", {class: "les-picopts"}, h("label", {}, asBtn, " Show as a button")));
 
     return wrap;
