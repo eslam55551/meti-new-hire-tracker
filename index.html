@@ -1189,6 +1189,15 @@ function shiftDate(value, days) {
   return date.toISOString().slice(0, 10);
 }
 
+const isLocalLink = url => /^(\\\\[^\s\\]|[A-Za-z]:\\|file:\/\/)/i.test(url || "");
+
+function copyLocalLink(path) {
+  const done = () => toast(/^file:/i.test(path) ? "Link copied. Open a new tab (Ctrl+T), paste it (Ctrl+V), then Enter." : "Path copied. Press Win+R, paste it, then Enter.", "success");
+
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(path).then(done, () => window.prompt("Copy this:", path));
+  else window.prompt("Copy this:", path);
+}
+
 const safeUrl = url => /^(https?:\/\/|hub:[a-z0-9_]+$)/i.test(url || "") ? url : "";
 
 function countTo(el, to, suffix = "", duration = 1000) {
@@ -1881,7 +1890,9 @@ function stepInfo(module) {
 
 function openStepPopup(module) {
   const info = stepInfo(module);
-  const url = safeUrl(stepLink(module));
+  const rawLink = stepLink(module);
+  const local = isLocalLink(rawLink);
+  const url = local ? "" : safeUrl(rawLink);
   const stage = state.trainee.progress.stages.find(s => s.id === module.stage);
 
   function close() {
@@ -1892,7 +1903,9 @@ function openStepPopup(module) {
 
   function onKey(event) { if (event.key === "Escape") close(); }
 
-  const go = url && url.startsWith("hub:")
+  const go = local
+    ? h("button", {class: "btn primary", type: "button", onclick: () => copyLocalLink(rawLink)}, icon("link", 16), "Copy link to " + info.page)
+    : url && url.startsWith("hub:")
     ? h("button", {class: "btn primary", type: "button", onclick: () => { close(); openLesson(url.slice(4)); }}, icon("link", 16), "Open " + info.page)
     : url
     ? h("a", {class: "btn primary", href: url, target: "_blank", rel: "noopener", onclick: () => setTimeout(close, 150)}, icon("link", 16), "Open " + info.page)
@@ -2670,7 +2683,7 @@ function uiEditStep(id) {
     const out = {};
     const url = link.value.trim();
 
-    if (url && !/^(https?:\/\/|hub:[a-z0-9_]+$)/i.test(url)) { toast("The link must start with http:// or https:// (or be hub:vehicles for an inside page).", "error"); return false; }
+    if (url && !isLocalLink(url) && !/^(https?:\/\/|hub:[a-z0-9_]+$)/i.test(url)) { toast("The link must start with http:// or https://, file://, a \\\\server path, or hub:vehicles.", "error"); return false; }
 
     if (name.value.trim() && name.value.trim() !== m.name) out.name = name.value.trim();
     if (page.value.trim()) out.page = page.value.trim();
