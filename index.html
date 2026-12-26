@@ -509,6 +509,14 @@ body.has-ui-bar {padding-bottom:110px}
 .les-card.fixh .les-card-media figure:only-child img.les-pic{height:100%;object-fit:contain}
 .les-card.fixh .les-card-media figure:only-child{display:flex;flex-direction:column}
 .les-card.fixh .les-card-media figure:only-child img.les-pic{flex:1;min-height:0}
+.step-pop-body{max-height:55vh;overflow:auto;padding-inline-end:4px}
+.task-list{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.task-row{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.task-id{display:inline-block;min-width:96px;text-align:center;padding:5px 10px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:13px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.task-id.off{background:none;border:1px solid var(--accent);color:var(--accent-text);cursor:default}
+.task-id.locked,.btn.locked{opacity:.45;cursor:not-allowed}
+.task-note{flex:1;font-size:13.5px;color:var(--muted)}
+.step-wait{font-size:13px;margin:10px 0 0}
 .les-linkbtn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none;font-size:14px}
 .les-linkbtn:hover{filter:brightness(1.1)}
 .les-linkbtn.plain{background:none;padding:0;color:var(--accent-text);text-decoration:underline}
@@ -1878,6 +1886,27 @@ function stepLink(module) {
   return module.linkKey ? (LINKS[module.linkKey] || "") : "";
 }
 
+function stepTasks(module) {
+  const t = stepCfg(module.id).tasks;
+
+  return Array.isArray(t) ? t : [];
+}
+
+const stepWait = module => Math.max(0, Math.min(120, Number(stepCfg(module.id).wait) || 0));
+
+function tasksToText(list) {
+  return (list || []).map(t => [t.id, t.note || "", t.url || ""].join(" | ").replace(/( \| )+$/, "")).join("\n");
+}
+
+function tasksFromText(text) {
+  return String(text || "").split("\n").map(l => l.trim()).filter(Boolean).slice(0, 100).map(line => {
+    const p = line.split("|").map(x => x.trim());
+    const url = p.length > 2 ? p.slice(2).join("|").trim() : (/^(https?:\/\/|file:\/\/|hub:)/i.test(p[1] || "") ? p[1] : "");
+
+    return {id: p[0].slice(0, 40), note: (p.length > 2 || !url ? (p[1] || "") : "").slice(0, 200), url: url};
+  }).filter(t => t.id);
+}
+
 function stepInfo(module) {
   const info = STEP_INFO[module.id] || {};
   const c = stepCfg(module.id);
@@ -1903,20 +1932,59 @@ function openStepPopup(module) {
 
   function onKey(event) { if (event.key === "Escape") close(); }
 
+  const tasks = stepTasks(module);
+  const wait = (ui.preview || ui.edit) ? 0 : stepWait(module);
+  const lockEls = [];
+  let remaining = wait;
+  let atEnd = false;
+  const locked = () => remaining > 0 || !atEnd;
+  const guard = fn => e => { if (locked()) { if (e && e.preventDefault) e.preventDefault(); toast(atEnd ? "Wait for the timer to finish." : "Read the text first, then the links open.", "info"); return; } fn(e); };
+
+  const taskRows = tasks.map(t => {
+    const raw = t.url || "";
+    const loc = isLocalLink(raw);
+    const u = loc ? "" : safeUrl(raw);
+    const idEl = !raw ? h("span", {class: "task-id off", text: t.id})
+      : loc ? h("button", {type: "button", class: "task-id", text: t.id, onclick: guard(() => copyLocalLink(raw))})
+      : u.startsWith("hub:") ? h("button", {type: "button", class: "task-id", text: t.id, onclick: guard(() => { close(); openLesson(u.slice(4)); })})
+      : u ? h("a", {class: "task-id", href: u, target: "_blank", rel: "noopener", text: t.id, onclick: guard(() => {})})
+      : h("span", {class: "task-id off", text: t.id});
+
+    if (raw) lockEls.push(idEl);
+
+    return h("div", {class: "task-row"}, idEl, t.note ? h("span", {class: "task-note bidi", dir: "auto", text: t.note}) : null);
+  });
+
   const go = local
-    ? h("button", {class: "btn primary", type: "button", onclick: () => copyLocalLink(rawLink)}, icon("link", 16), "Copy link to " + info.page)
+    ? h("button", {class: "btn primary", type: "button", onclick: guard(() => copyLocalLink(rawLink))}, icon("link", 16), "Copy link to " + info.page)
     : url && url.startsWith("hub:")
-    ? h("button", {class: "btn primary", type: "button", onclick: () => { close(); openLesson(url.slice(4)); }}, icon("link", 16), "Open " + info.page)
+    ? h("button", {class: "btn primary", type: "button", onclick: guard(() => { close(); openLesson(url.slice(4)); })}, icon("link", 16), "Open " + info.page)
     : url
-    ? h("a", {class: "btn primary", href: url, target: "_blank", rel: "noopener", onclick: () => setTimeout(close, 150)}, icon("link", 16), "Open " + info.page)
+    ? h("a", {class: "btn primary", href: url, target: "_blank", rel: "noopener", onclick: guard(() => setTimeout(close, 150))}, icon("link", 16), "Open " + info.page)
+    : tasks.length ? null
     : h("button", {class: "btn primary", type: "button", disabled: true}, icon("link", 16), "Link coming soon");
+
+  if (go) lockEls.push(go);
+
+  const goLabel = go ? go.lastChild : null;
+  const goText = goLabel ? goLabel.textContent : "";
+  let timer = null;
+
+  const refresh = () => {
+    lockEls.forEach(el => el.classList.toggle("locked", locked()));
+
+    if (goLabel) goLabel.textContent = remaining > 0 ? goText + " in " + remaining + "s" : (!atEnd ? goText + " (read first)" : goText);
+  };
 
   const cancel = h("button", {class: "btn ghost", type: "button", text: "Close"});
 
   const dialog = h("div", {class: "modal step-pop", role: "dialog", "aria-modal": "true", "aria-label": module.name},
     stage ? h("div", {class: "step-pop-tag", text: stage.title}) : null,
     h("h2", {text: info.page}),
-    h("p", {class: "muted bidi", dir: bidiDir(info.about), text: info.about}),
+    h("div", {class: "step-pop-body"},
+      h("p", {class: "muted bidi", dir: bidiDir(info.about), text: info.about}),
+      taskRows.length ? h("div", {class: "task-list"}, ...taskRows) : null),
+    wait ? h("p", {class: "muted step-wait", text: "Read the text above first. The links open when the timer ends."}) : null,
     h("div", {class: "modal-actions"}, cancel, go)
   );
 
@@ -1926,12 +1994,34 @@ function openStepPopup(module) {
   cancel.addEventListener("click", close);
   document.addEventListener("keydown", onKey);
   $("overlay-root").append(overlay);
-  (url ? go : cancel).focus();
+
+  const body = dialog.querySelector(".step-pop-body");
+  const checkEnd = () => { if (body.scrollTop + body.clientHeight >= body.scrollHeight - 6) { atEnd = true; refresh(); } };
+
+  body.addEventListener("scroll", checkEnd);
+  requestAnimationFrame(checkEnd);
+
+  if (!wait) atEnd = true;
+
+  refresh();
+
+  if (wait) {
+    timer = setInterval(() => {
+      if (!document.body.contains(overlay)) { clearInterval(timer); return; }
+
+      remaining--;
+      refresh();
+
+      if (remaining <= 0) clearInterval(timer);
+    }, 1000);
+  }
+
+  (url && !wait ? go : cancel).focus();
 }
 
 function actionFor(module, small = true) {
   const c = stepCfg(module.id);
-  const has = module.linkKey ? c.link !== "" : !!c.link;
+  const has = (module.linkKey ? c.link !== "" : !!c.link) || stepTasks(module).length > 0;
 
   if (!has) return h("span", {class: "step-note", text: c.note || "Your trainer covers this one"});
 
@@ -2671,12 +2761,16 @@ function uiEditStep(id) {
   const about = h("textarea", {dir: "auto", maxlength: "1500", placeholder: "What the person will find there"}, c.about || "");
   const note = h("input", {value: c.note || "", placeholder: "Your trainer covers this one", maxlength: "200"});
   const hide = h("input", {type: "checkbox", checked: !!c.hidden});
+  const tasks = h("textarea", {dir: "ltr", rows: "5", placeholder: "TASK-1042 | One car, easy angle | https://…", style: "font-family:var(--font-mono);font-size:13px"}, tasksToText(c.tasks));
+  const wait = h("input", {type: "number", min: "0", max: "120", value: String(Number(c.wait) || 0)});
 
   uiPopup("Edit step: " + m.name, [
     uiField("Step name", name),
     uiField("Link", link, "Leave it empty to remove the link and its button."),
     uiField("Name inside the button", page, "The button says: Click here to go to the ___ page."),
     uiField("Popup text", about, "Shown when the trainee presses the button."),
+    uiField("Tasks (one per line)", tasks, "Format: ID | short note | link. Paste many lines at once. The link is optional. This replaces the current list."),
+    uiField("Seconds before links open", wait, "0 means no timer. Links also wait until the trainee scrolls to the end of the text."),
     uiField("Text when there is no link", note),
     h("label", {class: "exc-field"}, hide, h("span", {}, h("b", {text: "Hide this step from trainees"})))
   ], () => {
@@ -2691,6 +2785,14 @@ function uiEditStep(id) {
     if (note.value.trim()) out.note = note.value.trim();
     if (url !== (LINKS[m.linkKey] || "")) out.link = url;
     if (hide.checked) out.hidden = true;
+
+    const list = tasksFromText(tasks.value);
+    const bad = list.find(t => t.url && !isLocalLink(t.url) && !/^(https?:\/\/|hub:[a-z0-9_]+$)/i.test(t.url));
+
+    if (bad) { toast("The link for " + bad.id + " is not valid.", "error"); return false; }
+
+    if (list.length) out.tasks = list;
+    if (Number(wait.value) > 0) out.wait = Math.min(120, Math.floor(Number(wait.value)));
 
     if (Object.keys(out).length) ui.draft.steps[id] = out; else delete ui.draft.steps[id];
     uiChanged();
